@@ -26,7 +26,7 @@ import {
   tmdbPoster,
 } from "@/lib/config";
 import { fmtDateTime, fmtMonthYear, fmtYearRange } from "@/lib/format";
-import type { MovieDetails, TvDetails } from "@/lib/tmdb-types";
+import type { MovieDetails, TvSummary } from "@/lib/tmdb-types";
 
 const MEDIA_TYPES = ["tv", "movie"] as const;
 type MediaTypeFilter = (typeof MEDIA_TYPES)[number];
@@ -117,7 +117,7 @@ function readSort(params: URLSearchParams, progress: ProgressFilter): SortOption
 /** TV Time-style progress bucket for a library item (display-only, never persisted). */
 function progressCategory(
   item: LibraryItem,
-  details: TvDetails | undefined
+  details: TvSummary | undefined
 ): ProgressFilter {
   if (item.media_type === "movie") {
     return item.status === "watchlist" ? "haventStarted" : "finished";
@@ -145,7 +145,7 @@ export default function LibraryPage() {
     readSort(searchParams, readProgress(searchParams, mediaType))
   );
   const [searchText, setSearchText] = useState("");
-  const { data: library, isLoading } = useLibrary();
+  const { data: library, isPending: isLoading } = useLibrary();
   const { data: watched } = useWatchedEpisodes();
 
   const progressOptions = PROGRESS_OPTIONS_BY_MEDIA_TYPE[mediaType];
@@ -201,7 +201,7 @@ export default function LibraryPage() {
   const detailQueries = useTvDetailsMany(tvIds);
   const movieDetailQueries = useMovieDetailsMany(movieIds);
   const detailsById = useMemo(() => {
-    const map = new Map<number, TvDetails>();
+    const map = new Map<number, TvSummary>();
     for (const q of detailQueries) if (q.data) map.set(q.data.id, q.data);
     return map;
   }, [detailQueries]);

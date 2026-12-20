@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.18.3 (2026-07-10) — definida em `lib/config.ts`
+**Versão atual:** v1.21.0 (2026-12-20) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -24,8 +24,10 @@
 | **Detalhe de série** (status, progresso, temporadas) | `app/(app)/tv/[id]/page.tsx` |
 | **Episódios de uma temporada** (marcar assistido / mark all) | `app/(app)/tv/[id]/season/[season]/page.tsx` |
 | Login / criar conta | `app/login/page.tsx` |
-| Guard de auth da área logada (redirect p/ /login) | `app/(app)/layout.tsx` |
-| Refresh de sessão Supabase (ex-middleware) | `proxy.ts` |
+| Guard de auth: sem cookie de sessão → /login (ex-middleware) | `proxy.ts` |
+| Guard de auth: sessão vencida/encerrada → limpa o cache e vai p/ /login | `components/auth-gate.tsx` |
+| Renova a validade do cookie de sessão pelo servidor | `app/api/session/route.ts` |
+| Limpar dados salvos no aparelho (troca de conta / sign out) | `lib/query-cache.ts` |
 | Callback de confirmação de email | `app/auth/callback/route.ts` |
 | **Chamadas ao TMDB (server, key escondida)** | `lib/tmdb.ts` + `app/api/tmdb/*/route.ts` |
 | Tipos do TMDB | `lib/tmdb-types.ts` |
@@ -128,40 +130,24 @@
   até lá, `app/(app)/page.tsx`); o feed de Upcoming Movies (TMDB) carrega à
   parte e mostra seu próprio skeleton em grade — não segura a tela toda,
   já que TV Shows nem depende dele.
-- `components/providers.tsx` persiste o cache do React Query
-  (`library`/`watched-episodes`) em `localStorage` via
-  `PersistQueryClientProvider` (decidido em 2026-08-16, depois de identificar
-  que abertura fria do PWA sempre pagava uma ida-e-volta de rede antes do
-  primeiro paint da Home, mesmo com o proxy já limitando a checagem de auth
-  — sem cache local não havia nada pra mostrar enquanto isso). `isLoading`
-  do `useLibrary()` fica `false` assim que existe dado persistido, então a
-  `AppSplash` só aparece de fato na primeira abertura (sem cache ainda).
-  Queries de detalhe da TMDB (`/tmdb/*`) ficam de fora do persist —
-  `shouldDehydrateQuery` filtra por `queryKey[0]` — pra não inchar o
-  `localStorage` com dezenas de entradas de pouco ganho (TMDB já responde
-  rápido). `gcTime` do `QueryClient` subiu pra 24h (era o default de 5min)
-  pra cobrir o `maxAge` do persister.
-- `app/(app)/layout.tsx` usa `getSession()`, não `getUser()`: o proxy
-  (`proxy.ts`) já valida/atualiza o token contra o servidor da Supabase em
-  toda navegação (matcher cobre quase todas as rotas); repetir `getUser()`
-  no layout duplicava esse round-trip de rede em CADA troca de aba, já que
-  esse layout é dinâmico (usa `cookies()`) e não entra no Router Cache do
-  Next — decidido em 2026-07-08 depois de identificar isso como a causa do
-  clique/navegação lenta.
-- `proxy.ts` cacheia a validação do `getUser()` por 60s num cookie
-  (`sb-auth-checked-at`) em vez de bater na rede do Supabase em toda
-  navegação — decidido em 2026-07-08 depois de identificar esse round-trip
-  como a causa da tela branca demorada ao abrir o app (nada renderiza,
-  nem o `AppSplash`, até essa chamada resolver). Trade-off: sessão revogada
-  em outro dispositivo pode continuar válida aqui por até 60s.
-  Esse cache só ajuda navegação rápida — cold open (abrir o app depois de
-  um tempo fora) é justamente o caso em que os 60s já expiraram, então
-  continuava pagando a rede inteira antes do primeiro paint. Por isso o
-  `getUser()` roda com `Promise.race` contra 400ms (`NETWORK_TIMEOUT_MS`,
-  decidido em 2026-07-19): se a Supabase não responde a tempo, a requisição
-  passa mesmo assim (cookie de sessão já validado pelo `@supabase/ssr`
-  local) e não marca como "checked", pra tentar de novo na próxima
-  navegação. RLS protege os dados independente do resultado desse check.
+- **Abertura rápida depois de um tempo sem usar** (decidido em 2026-12-20,
+  substitui o cache de 60s + timeout de 400ms do proxy e o `getSession()` no
+  layout):
+  - Nada no servidor espera o Supabase. `proxy.ts` só olha se existe cookie de
+    sessão; `app/(app)/layout.tsx` não usa `cookies()` nem `await`, então Home,
+    Busca, My List e Profile são estáticas. **Não voltar a ler cookies nesse
+    layout**: as telas voltam a ser dinâmicas e a tela vazia volta junto.
+  - Quem renova o login é o navegador, em segundo plano. `AuthGate` manda pro
+    /login se a sessão acabou (offline não conta). RLS protege os dados.
+  - `/api/session` regrava o cookie pelo servidor porque o Safari pode limitar
+    a 7 dias os cookies criados por JavaScript.
+  - `components/providers.tsx` guarda no `localStorage` por 30 dias `library`,
+    `watched-episodes` e `tv-summary` (`TvSummary`: só o que Home/My List/
+    Profile usam). O detalhe completo (`/tmdb/*`) continua fora.
+  - `gcTime` é `Infinity` de propósito: 30 dias estoura o limite do
+    `setTimeout` (~24,8 dias) e apagaria o cache na hora.
+  - Sem sessão válida, as queries dão erro em vez de receber lista vazia do
+    RLS, pra não apagar a cópia boa salva no aparelho.
 - Tela branca no boot do PWA iOS: `app/layout.tsx` define
   `appleWebApp.startupImage` (imagens em `public/splash/`, geradas de
   `public/icons/icon-512.png` com fundo `THEME_COLOR`) — sem isso o iOS

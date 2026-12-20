@@ -4,12 +4,12 @@
  * A cada mudança: subir APP_VERSION (MAIOR.MENOR.CORREÇÃO) e APP_RELEASE_DATE
  * (data real da entrega). O footer lê daqui automaticamente.
  */
-import type { MovieDetails, TvDetails } from "./tmdb-types";
+import type { MovieDetails, TvSummary } from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.20.0";
-export const APP_RELEASE_DATE = "2026-11-01";
+export const APP_VERSION = "1.21.0";
+export const APP_RELEASE_DATE = "2026-12-20";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
 export const THEME_COLOR = "#0c111b";
@@ -51,7 +51,7 @@ export const SHOW_PROGRESS_COLORS = {
 export const ENDED_TV_STATUSES = ["Ended", "Canceled"];
 
 /** Regular (non-specials) episode total for a show. */
-export function regularEpisodeTotal(show: TvDetails): number {
+export function regularEpisodeTotal(show: TvSummary): number {
   return show.seasons
     .filter((s) => s.season_number > 0)
     .reduce((sum, s) => sum + s.episode_count, 0);
@@ -62,7 +62,7 @@ export function regularEpisodeTotal(show: TvDetails): number {
  * Unlike `regularEpisodeTotal`, this doesn't overcount an in-progress season
  * whose full episode count TMDB already lists before every episode has aired.
  */
-export function releasedEpisodeCount(show: TvDetails): number {
+export function releasedEpisodeCount(show: TvSummary): number {
   const last = show.last_episode_to_air;
   if (!last || last.season_number <= 0) return 0;
   const priorSeasons = show.seasons
@@ -82,7 +82,7 @@ export function releasedEpisodeCount(show: TvDetails): number {
  */
 export function deriveTvLibraryStatus(
   seenCount: number,
-  show: TvDetails
+  show: TvSummary
 ): "watchlist" | "watching" | "completed" {
   if (seenCount <= 0) return "watchlist";
   const released = releasedEpisodeCount(show);

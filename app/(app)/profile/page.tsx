@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Tv, Film, ListVideo, Radio, Drama } from "lucide-react";
 import Topbar from "@/components/topbar";
 import RefreshButton from "@/components/refresh-button";
 import { Button } from "@/components/ui/button";
+import { clearQueryCache } from "@/lib/query-cache";
 import { getSupabase } from "@/lib/supabase/client";
 import {
   useLibrary,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/hooks";
 import { APP_NAME, APP_VERSION, APP_RELEASE_DATE, releasedEpisodeCount } from "@/lib/config";
 import { fmtWatchDuration } from "@/lib/format";
-import type { TvDetails } from "@/lib/tmdb-types";
+import type { TvSummary } from "@/lib/tmdb-types";
 
 /** Typical episode length TMDB gives us; most shows don't report every
  * episode's exact runtime, so this per-show average is the same
@@ -25,7 +25,7 @@ const FALLBACK_EPISODE_MINUTES = 45;
 const FALLBACK_MOVIE_MINUTES = 100;
 
 export default function ProfilePage() {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: library } = useLibrary();
   const { data: watched } = useWatchedEpisodes();
 
@@ -73,7 +73,7 @@ export default function ProfilePage() {
   const movieDetailQueries = useMovieDetailsMany(completedMovieIds);
 
   const showDetailsById = useMemo(() => {
-    const map = new Map<number, TvDetails>();
+    const map = new Map<number, TvSummary>();
     for (const q of showDetailQueries) if (q.data) map.set(q.data.id, q.data);
     return map;
   }, [showDetailQueries]);
@@ -127,9 +127,13 @@ export default function ProfilePage() {
   );
 
   async function signOut() {
-    await getSupabase().auth.signOut();
-    router.replace("/login");
-    router.refresh();
+    const { error } = await getSupabase().auth.signOut();
+    // On success AuthGate reacts to the sign-out (clears data, → /login).
+    // If Supabase couldn't be reached no event is fired, so do it here.
+    if (error) {
+      clearQueryCache(queryClient);
+      window.location.replace("/login");
+    }
   }
 
   return (
@@ -228,8 +232,8 @@ function TimeCard({
 /** Top 8 most common values (e.g. network or genre names) across a set of shows. */
 function topCounts(
   ids: number[],
-  detailsById: Map<number, TvDetails>,
-  pick: (show: TvDetails) => string[]
+  detailsById: Map<number, TvSummary>,
+  pick: (show: TvSummary) => string[]
 ): { name: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const id of ids) {

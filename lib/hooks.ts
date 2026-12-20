@@ -8,7 +8,13 @@ import {
 } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase/client";
 import type { LibraryStatus } from "@/lib/config";
-import type { MediaType, MovieDetails, TvDetails } from "@/lib/tmdb-types";
+import { toTvSummary } from "@/lib/tmdb-types";
+import type {
+  MediaType,
+  MovieDetails,
+  TvDetails,
+  TvSummary,
+} from "@/lib/tmdb-types";
 
 /* ---------------- Types (DB rows) ---------------- */
 
@@ -49,12 +55,21 @@ export function useTmdb<T>(path: string | null) {
   });
 }
 
-/** Details of several TV shows at once (Home / Library progress). */
+/**
+ * Summaries of several TV shows at once (Home / Library / Profile). Cached
+ * under its own key because it's persisted to the device; the full response
+ * still feeds the show's detail page, so opening it from a list is instant.
+ */
 export function useTvDetailsMany(ids: number[]) {
+  const queryClient = useQueryClient();
   return useQueries({
     queries: ids.map((id) => ({
-      queryKey: ["tmdb", `/tv/${id}`],
-      queryFn: () => fetchJson<TvDetails>(`/api/tmdb/tv/${id}`),
+      queryKey: ["tv-summary", id],
+      queryFn: async (): Promise<TvSummary> => {
+        const show = await fetchJson<TvDetails>(`/api/tmdb/tv/${id}`);
+        queryClient.setQueryData(["tmdb", `/tv/${id}`], show);
+        return toTvSummary(show);
+      },
       staleTime: 15 * 60_000,
     })),
   });
@@ -71,12 +86,24 @@ export function useMovieDetailsMany(ids: number[]) {
   });
 }
 
+/**
+ * Without a valid session, RLS answers "zero rows" instead of an error, and
+ * that empty list would overwrite the good copy saved on the device. Local
+ * check — it only touches the network when the token needs renewing.
+ */
+async function requireSession() {
+  const { data, error } = await getSupabase().auth.getSession();
+  if (error) throw error;
+  if (!data.session) throw new Error("Not signed in");
+}
+
 /* ---------------- Library ---------------- */
 
 export function useLibrary() {
   return useQuery<LibraryItem[]>({
     queryKey: ["library"],
     queryFn: async () => {
+      await requireSession();
       const supabase = getSupabase();
       const { data, error } = await supabase
         .from("library_items")
@@ -139,6 +166,7 @@ export function useWatchedEpisodes() {
   return useQuery<WatchedEpisode[]>({
     queryKey: ["watched-episodes"],
     queryFn: async () => {
+      await requireSession();
       const supabase = getSupabase();
       const pageSize = 1000;
       const rows: WatchedEpisode[] = [];

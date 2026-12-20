@@ -107,6 +107,53 @@ export interface TvDetails {
   credits?: { cast: CastMember[] };
 }
 
+/**
+ * The part of TvDetails that lists and stats need (Home, My List, Profile).
+ * Saved on the device so Home opens with content — keep it small.
+ * A full TvDetails is also a valid TvSummary.
+ */
+export interface TvSummary
+  extends Pick<
+    TvDetails,
+    "id" | "name" | "poster_path" | "first_air_date" | "status" | "episode_run_time"
+  > {
+  genres: { name: string }[];
+  networks: { name: string }[];
+  seasons: Pick<SeasonSummary, "season_number" | "episode_count">[];
+  next_episode_to_air: EpisodeStub | null;
+  last_episode_to_air: EpisodeStub | null;
+}
+
+function toEpisodeStub(ep: EpisodeStub | null): EpisodeStub | null {
+  return (
+    ep && {
+      season_number: ep.season_number,
+      episode_number: ep.episode_number,
+      name: ep.name,
+      air_date: ep.air_date,
+    }
+  );
+}
+
+export function toTvSummary(show: TvDetails): TvSummary {
+  return {
+    id: show.id,
+    name: show.name,
+    poster_path: show.poster_path,
+    first_air_date: show.first_air_date,
+    status: show.status,
+    episode_run_time: show.episode_run_time,
+    genres: show.genres.map(({ name }) => ({ name })),
+    networks: show.networks.map(({ name }) => ({ name })),
+    seasons: show.seasons.map(({ season_number, episode_count }) => ({
+      season_number,
+      episode_count,
+    })),
+    next_episode_to_air: toEpisodeStub(show.next_episode_to_air),
+    last_episode_to_air: toEpisodeStub(show.last_episode_to_air),
+  };
+}
+
 export interface Episode {
   id: number;
   season_number: number;

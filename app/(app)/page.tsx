@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useIsRestoring } from "@tanstack/react-query";
 import { ChevronDown, Tv, Search } from "lucide-react";
 import Topbar from "@/components/topbar";
 import PosterCard from "@/components/poster-card";
@@ -27,7 +28,7 @@ import {
   freeWatchProviders,
 } from "@/lib/config";
 import { fmtDate, fmtDateShort, seasonEpisodeLabel } from "@/lib/format";
-import type { TvDetails, UpcomingMoviesResponse } from "@/lib/tmdb-types";
+import type { TvSummary, UpcomingMoviesResponse } from "@/lib/tmdb-types";
 import { itemTitle } from "@/lib/tmdb-types";
 
 const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000; // "haven't seen in a while" threshold
@@ -51,7 +52,7 @@ function readTab(params: URLSearchParams): HomeTab {
 }
 
 /** Approximate next unwatched episode assuming episodes are watched in order. */
-function nextUnwatched(show: TvDetails, seen: number) {
+function nextUnwatched(show: TvSummary, seen: number) {
   let remaining = seen;
   const seasons = show.seasons
     .filter((s) => s.season_number > 0)
@@ -89,8 +90,9 @@ export default function HomePage() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
-  const { data: library, isLoading: libraryLoading } = useLibrary();
-  const { data: watched } = useWatchedEpisodes();
+  const isRestoring = useIsRestoring();
+  const { data: library, isPending: libraryPending } = useLibrary();
+  const { data: watched, isPending: watchedPending } = useWatchedEpisodes();
   const { data: upcomingFeed, isLoading: upcomingFeedLoading } =
     useTmdb<UpcomingMoviesResponse>("/upcoming");
 
@@ -121,12 +123,16 @@ export default function HomePage() {
     [library]
   );
   const detailQueries = useTvDetailsMany(trackedTvShows.map((i) => i.tmdb_id));
+  // Don't claim "Nothing in progress" while the shows are still on their way.
+  const upNextLoading =
+    watchingShows.length > 0 &&
+    (watchedPending || detailQueries.some((q) => q.isPending));
   const counts = watchedCountByShow(watched);
   const lastWatched = lastWatchedByShow(watched);
 
   const shows = detailQueries
     .map((q) => q.data)
-    .filter((s): s is TvDetails => Boolean(s));
+    .filter((s): s is TvSummary => Boolean(s));
   const watchingShowIds = new Set(watchingShows.map((i) => i.tmdb_id));
 
   const upNextAll = shows
@@ -222,7 +228,8 @@ export default function HomePage() {
 
   // One full-screen splash while the core data loads, instead of every
   // section popping in its own skeleton at a different time.
-  if (libraryLoading) return <AppSplash />;
+  // isRestoring: the copy saved on the device is still being read.
+  if (isRestoring || libraryPending) return <AppSplash />;
 
   return (
     <>
@@ -297,7 +304,13 @@ export default function HomePage() {
             {/* -------- Up Next (continue watching, recently active) -------- */}
             <section>
               <h2 className="mb-3 text-base font-bold">Up Next</h2>
-              {upNextAll.length === 0 ? (
+              {upNextLoading && upNextRecent.length === 0 ? (
+                <div className={POSTER_GRID}>
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className="aspect-[2/3] w-full rounded-lg" />
+                  ))}
+                </div>
+              ) : upNextAll.length === 0 ? (
                 <div className="rounded-xl bg-card p-4 text-sm text-muted-foreground">
                   <Tv className="mb-2 text-primary" size={20} />
                   Nothing in progress. Find a show and set it to{" "}

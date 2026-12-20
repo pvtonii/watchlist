@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { getSupabase } from "@/lib/supabase/client";
+import { clearQueryCache } from "@/lib/query-cache";
 import { APP_NAME, APP_VERSION, APP_RELEASE_DATE } from "@/lib/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +17,7 @@ const credentialsSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,6 +42,8 @@ export default function LoginPage() {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword(parsed.data);
         if (error) throw error;
+        // Never show a previous account's saved data to this one.
+        clearQueryCache(queryClient);
         router.replace("/");
         router.refresh();
       } else {
@@ -48,6 +53,7 @@ export default function LoginPage() {
         });
         if (error) throw error;
         if (data.session) {
+          clearQueryCache(queryClient);
           router.replace("/");
           router.refresh();
         } else {
