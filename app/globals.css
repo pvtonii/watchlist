@@ -178,3 +178,14 @@
 .hscroll::-webkit-scrollbar {
   display: none;
 }
+
+@keyframes load-wave {
+  from {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}

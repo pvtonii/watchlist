@@ -234,17 +234,22 @@ export default function HomePage() {
   if (isRestoring || libraryPending) return <AppSplash />;
 
   // Cached data may already be visible while a refresh is still running.
-  const ready = [
+  const queries = [
     libraryQuery,
     watchedQuery,
     upcomingQuery,
     ...detailQueries,
     ...wantToWatchDetailQueries,
-  ].every((query) => query.isSuccess && query.fetchStatus === "idle");
+  ];
+  const loadStatus = queries.some((query) => query.fetchStatus === "fetching")
+    ? "loading"
+    : queries.every((query) => query.isSuccess && query.fetchStatus === "idle")
+      ? "ready"
+      : "incomplete";
 
   return (
     <>
-      <Topbar title={APP_NAME} brand ready={ready} />
+      <Topbar title={APP_NAME} brand loadStatus={loadStatus} />
       <main className="content flex flex-col gap-7 pt-2">
         {/* -------- TV Shows / Movies tabs -------- */}
         <div className="grid grid-cols-2 gap-2 rounded-full bg-secondary p-1">

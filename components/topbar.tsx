@@ -1,6 +1,6 @@
 "use client";
 
-import LoadIndicator from "./load-indicator";
+import LoadIndicator, { type LoadStatus } from "./load-indicator";
 import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -8,13 +8,13 @@ export default function Topbar({
   title,
   back = false,
   brand = false,
-  ready,
+  loadStatus,
   right,
 }: {
   title: string;
   back?: boolean;
   brand?: boolean;
-  ready?: boolean;
+  loadStatus?: LoadStatus;
   right?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -39,7 +39,7 @@ export default function Topbar({
       >
         {title}
       </h1>
-      {brand && <LoadIndicator ready={ready} />}
+      {brand && <LoadIndicator status={loadStatus} />}
       {right && <div className="ml-auto">{right}</div>}
     </header>
   );
