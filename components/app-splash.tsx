@@ -1,3 +1,4 @@
+import LoadIndicator from "./load-indicator";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
@@ -14,7 +15,10 @@ export default function AppSplash() {
       <div className="relative h-20 w-20 overflow-hidden rounded-[22px] shadow-lg shadow-black/40">
         <Image src="/icons/icon-192.png" alt="" fill sizes="80px" priority />
       </div>
-      <p className="text-lg font-bold tracking-tight">{APP_NAME}</p>
+      <p className="flex items-center gap-2 text-lg font-bold tracking-tight">
+        {APP_NAME}
+        <LoadIndicator />
+      </p>
       <Loader2 className="animate-spin text-primary" size={22} strokeWidth={2.5} />
     </div>
   );

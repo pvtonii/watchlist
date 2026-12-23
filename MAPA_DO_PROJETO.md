@@ -17,6 +17,7 @@
 | Ícones do app | `public/icons/` (gerados; fundo sólido #0c111b) |
 | **Tela Home** (abas TV Shows/Movies em grade de 4: Up Next, Want to Watch, Upcoming Movies) | `app/(app)/page.tsx` |
 | Tela de loading (splash de marca, cold start + `app/(app)/loading.tsx`) | `components/app-splash.tsx` |
+| Indicador de carregamento ao lado de WatchList na abertura e na Home | `components/load-indicator.tsx` |
 | **Tela Busca** | `app/(app)/search/page.tsx` |
 | **Tela My List** (filtro Progress + sort, estilo TV Time) | `app/(app)/library/page.tsx` |
 | **Tela Profile** (stats, sign out, botão Atualizar, footer versão) | `app/(app)/profile/page.tsx` |

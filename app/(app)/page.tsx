@@ -91,10 +91,12 @@ export default function HomePage() {
   }
 
   const isRestoring = useIsRestoring();
-  const { data: library, isPending: libraryPending } = useLibrary();
-  const { data: watched, isPending: watchedPending } = useWatchedEpisodes();
-  const { data: upcomingFeed, isLoading: upcomingFeedLoading } =
-    useTmdb<UpcomingMoviesResponse>("/upcoming");
+  const libraryQuery = useLibrary();
+  const watchedQuery = useWatchedEpisodes();
+  const upcomingQuery = useTmdb<UpcomingMoviesResponse>("/upcoming");
+  const { data: library, isPending: libraryPending } = libraryQuery;
+  const { data: watched, isPending: watchedPending } = watchedQuery;
+  const { data: upcomingFeed, isLoading: upcomingFeedLoading } = upcomingQuery;
 
   const watchingShows = useMemo(
     () =>
@@ -231,9 +233,18 @@ export default function HomePage() {
   // isRestoring: the copy saved on the device is still being read.
   if (isRestoring || libraryPending) return <AppSplash />;
 
+  // Cached data may already be visible while a refresh is still running.
+  const ready = [
+    libraryQuery,
+    watchedQuery,
+    upcomingQuery,
+    ...detailQueries,
+    ...wantToWatchDetailQueries,
+  ].every((query) => query.isSuccess && query.fetchStatus === "idle");
+
   return (
     <>
-      <Topbar title={APP_NAME} brand />
+      <Topbar title={APP_NAME} brand ready={ready} />
       <main className="content flex flex-col gap-7 pt-2">
         {/* -------- TV Shows / Movies tabs -------- */}
         <div className="grid grid-cols-2 gap-2 rounded-full bg-secondary p-1">
