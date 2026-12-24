@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Film, Clapperboard, SearchX, X } from "lucide-react";
+import { Film, Clapperboard, Flame, SearchX, X } from "lucide-react";
 import Topbar from "@/components/topbar";
 import ProgressBar from "@/components/progress-bar";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/hooks";
 import {
   ENDED_TV_STATUSES,
+  isMustWatch,
   movieAvailability,
   regularEpisodeTotal,
   showProgressColor,
@@ -41,8 +42,11 @@ const MEDIA_TYPE_LABELS: Record<MediaTypeFilter, string> = {
 // - upToDate       = status completed, show still airing (not Ended/Canceled)
 // - finished       = status completed, show has genuinely ended (or any movie)
 // - stopped        = status dropped (TV only)
+// mustWatch (movies only) is a highlight, not a bucket: those movies also
+// show up under haventStarted.
 type ProgressFilter =
   | "all"
+  | "mustWatch"
   | "watching"
   | "haventStarted"
   | "upToDate"
@@ -50,6 +54,7 @@ type ProgressFilter =
   | "stopped";
 const PROGRESS_LABELS: Record<ProgressFilter, string> = {
   all: "All",
+  mustWatch: "Must Watch",
   watching: "Watching",
   haventStarted: "Haven't Started",
   upToDate: "Up to Date",
@@ -58,7 +63,7 @@ const PROGRESS_LABELS: Record<ProgressFilter, string> = {
 };
 const PROGRESS_OPTIONS_BY_MEDIA_TYPE: Record<MediaTypeFilter, readonly ProgressFilter[]> = {
   tv: ["all", "watching", "haventStarted", "upToDate", "finished", "stopped"],
-  movie: ["all", "haventStarted", "finished"],
+  movie: ["all", "mustWatch", "haventStarted", "finished"],
 };
 const DEFAULT_PROGRESS_BY_MEDIA_TYPE: Record<MediaTypeFilter, ProgressFilter> = {
   tv: "watching",
@@ -80,15 +85,19 @@ const SORT_OPTIONS: readonly SortOption[] = [
 ];
 const DEFAULT_SORT: SortOption = "lastWatched";
 
-// "Last Watched" is meaningless for "Haven't Started" — nothing there has
-// ever been watched, so the whole list would just fall back to A-Z anyway.
+// "Last Watched" is meaningless for "Haven't Started" and "Must Watch" —
+// nothing there has ever been watched, so the whole list would just fall back
+// to A-Z anyway.
+function isUnwatchedFilter(progress: ProgressFilter): boolean {
+  return progress === "haventStarted" || progress === "mustWatch";
+}
 function sortOptionsFor(progress: ProgressFilter): readonly SortOption[] {
-  return progress === "haventStarted"
+  return isUnwatchedFilter(progress)
     ? SORT_OPTIONS.filter((o) => o !== "lastWatched")
     : SORT_OPTIONS;
 }
 function defaultSortFor(progress: ProgressFilter): SortOption {
-  return progress === "haventStarted" ? "lastAdded" : DEFAULT_SORT;
+  return isUnwatchedFilter(progress) ? "lastAdded" : DEFAULT_SORT;
 }
 
 // Reads UI state (tab/media/sort) from the URL so it survives navigating
@@ -225,14 +234,16 @@ export default function LibraryPage() {
   const progressCounts = useMemo(() => {
     const map: Record<ProgressFilter, number> = {
       all: 0,
+      mustWatch: 0,
       watching: 0,
       haventStarted: 0,
       upToDate: 0,
       finished: 0,
       stopped: 0,
     };
-    for (const { category } of categorized) {
+    for (const { item, category } of categorized) {
       map.all += 1;
+      if (isMustWatch(item)) map.mustWatch += 1;
       map[category] += 1;
     }
     return map;
@@ -241,7 +252,13 @@ export default function LibraryPage() {
   const filteredItems = useMemo(
     () =>
       categorized
-        .filter((x) => progress === "all" || x.category === progress)
+        .filter(
+          (x) =>
+            progress === "all" ||
+            (progress === "mustWatch"
+              ? isMustWatch(x.item)
+              : x.category === progress)
+        )
         .map((x) => x.item),
     [categorized, progress]
   );
@@ -364,7 +381,9 @@ export default function LibraryPage() {
               onClick={() => setProgress(option)}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 progress === option
-                  ? "bg-primary text-primary-foreground"
+                  ? option === "mustWatch"
+                    ? "must-watch-tab"
+                    : "bg-primary text-primary-foreground"
                   : "bg-secondary text-muted-foreground"
               }`}
             >
@@ -442,6 +461,9 @@ export default function LibraryPage() {
             const availability = movieDetails
               ? movieAvailability(movieDetails)
               : null;
+            const showAvailability =
+              availability !== null && availability.kind !== "unknown";
+            const mustWatch = item.media_type === "movie" && isMustWatch(item);
 
             return (
               <Link
@@ -469,10 +491,20 @@ export default function LibraryPage() {
                   <p className="text-xs text-muted-foreground">
                     {[genre, dateLabel].filter(Boolean).join(" · ")}
                   </p>
-                  {availability && availability.kind !== "unknown" && (
-                    <span className="mt-1 inline-block rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-primary">
-                      {availability.label}
-                    </span>
+                  {(mustWatch || showAvailability) && (
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {mustWatch && (
+                        <span className="must-watch-tab inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold">
+                          <Flame size={11} fill="currentColor" aria-hidden />
+                          Must Watch
+                        </span>
+                      )}
+                      {showAvailability && (
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-primary">
+                          {availability.label}
+                        </span>
+                      )}
+                    </div>
                   )}
                   {item.status === "completed" && (
                     <p className="text-[11px] text-primary">
