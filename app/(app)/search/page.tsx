@@ -8,6 +8,7 @@ import RecentReleases from "@/components/recent-releases";
 import PosterCard from "@/components/poster-card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isMustWatch } from "@/lib/config";
 import { useLibrary, useTmdb } from "@/lib/hooks";
 import type { MediaType, TmdbSearchResponse } from "@/lib/tmdb-types";
 import { itemTitle, itemYear } from "@/lib/tmdb-types";
@@ -79,6 +80,15 @@ export default function SearchPage() {
   const { data: library } = useLibrary();
   const libraryKeys = useMemo(
     () => new Set((library ?? []).map((i) => `${i.media_type}-${i.tmdb_id}`)),
+    [library]
+  );
+  const mustWatchKeys = useMemo(
+    () =>
+      new Set(
+        (library ?? [])
+          .filter(isMustWatch)
+          .map((i) => `${i.media_type}-${i.tmdb_id}`)
+      ),
     [library]
   );
 
@@ -153,6 +163,7 @@ export default function SearchPage() {
                   open={openNew.includes(m)}
                   onToggle={() => toggleNew(m)}
                   libraryKeys={libraryKeys}
+                  mustWatchKeys={mustWatchKeys}
                 />
               ))}
           </div>
@@ -189,6 +200,7 @@ export default function SearchPage() {
                 itemYear(r) ? ` · ${itemYear(r)}` : ""
               }`}
               inLibrary={libraryKeys.has(`${r.media_type}-${r.id}`)}
+              mustWatch={mustWatchKeys.has(`${r.media_type}-${r.id}`)}
               rating={r.vote_average}
             />
           ))}

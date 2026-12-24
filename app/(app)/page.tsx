@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { useIsRestoring } from "@tanstack/react-query";
 import { ChevronDown, Flame, Tv, Search } from "lucide-react";
 import Topbar from "@/components/topbar";
+import MustWatchBadge from "@/components/must-watch-badge";
 import PosterCard from "@/components/poster-card";
 import ShowProgressCard from "@/components/show-progress-card";
 import AppSplash from "@/components/app-splash";
@@ -181,6 +182,9 @@ export default function HomePage() {
 
   // Most recently added first (the library comes sorted by updated_at).
   const mustWatch = (library ?? []).filter(isMustWatch);
+  const mustWatchKeys = new Set(
+    mustWatch.map((i) => `${i.media_type}-${i.tmdb_id}`)
+  );
   const mustWatchGroups = [
     { title: "TV Shows", items: mustWatch.filter((i) => i.media_type === "tv") },
     { title: "Movies", items: mustWatch.filter((i) => i.media_type === "movie") },
@@ -309,7 +313,11 @@ export default function HomePage() {
                           href={`/tv/${show.id}`}
                           className="flex items-center gap-3 rounded-xl bg-card p-2.5"
                         >
-                          <ShowPoster path={show.poster_path} alt={show.name} />
+                          <ShowPoster
+                            path={show.poster_path}
+                            alt={show.name}
+                            mustWatch={mustWatchKeys.has(`tv-${show.id}`)}
+                          />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold">
                               {show.name}
@@ -372,6 +380,7 @@ export default function HomePage() {
                       total={total}
                       nextLabel={`${seasonEpisodeLabel(next.season, next.episode)} up next`}
                       color={showProgressColor("watching", show.status)}
+                      mustWatch={mustWatchKeys.has(`tv-${show.id}`)}
                     />
                   ))}
                 </div>
@@ -393,6 +402,7 @@ export default function HomePage() {
                       total={total}
                       compact
                       color={showProgressColor("watching", show.status)}
+                      mustWatch={mustWatchKeys.has(`tv-${show.id}`)}
                     />
                   ))}
                 </div>
@@ -441,6 +451,7 @@ export default function HomePage() {
                           posterPath={m.posterPath}
                           sub={fmtDate(m.releaseDate)}
                           inLibrary={movieIdsInLibrary.has(m.id)}
+                          mustWatch={mustWatchKeys.has(`movie-${m.id}`)}
                         />
                       ))}
                     </div>
@@ -472,6 +483,7 @@ export default function HomePage() {
                       title={item.title}
                       posterPath={item.poster_path}
                       sub={fmtDate(item.release_date)}
+                      mustWatch={isMustWatch(item)}
                       freeLabel={freeProvidersByMovieId.get(item.tmdb_id)}
                     />
                   ))}
@@ -516,13 +528,22 @@ export default function HomePage() {
   );
 }
 
-function ShowPoster({ path, alt }: { path: string | null; alt: string }) {
+function ShowPoster({
+  path,
+  alt,
+  mustWatch,
+}: {
+  path: string | null;
+  alt: string;
+  mustWatch: boolean;
+}) {
   const poster = tmdbPoster(path, "w185");
   return (
     <div className="relative h-[72px] w-12 shrink-0 overflow-hidden rounded-md bg-secondary">
       {poster && (
         <Image src={poster} alt={alt} fill sizes="48px" className="object-cover" />
       )}
+      {mustWatch && <MustWatchBadge />}
     </div>
   );
 }

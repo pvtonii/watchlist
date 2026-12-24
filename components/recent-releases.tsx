@@ -18,12 +18,15 @@ export default function RecentReleases({
   open,
   onToggle,
   libraryKeys,
+  mustWatchKeys,
 }: {
   mediaType: MediaType;
   open: boolean;
   onToggle: () => void;
   /** `${media_type}-${tmdb_id}` of everything already saved. */
   libraryKeys: Set<string>;
+  /** Same keys, only the ones marked Must Watch. */
+  mustWatchKeys: Set<string>;
 }) {
   const { data, isLoading, error } = useTmdb<RecentReleasesResponse>(
     open ? `/recent?media=${mediaType}` : null
@@ -83,6 +86,7 @@ export default function RecentReleases({
                       : fmtDateShort(r.released_on)
                   }
                   inLibrary={libraryKeys.has(`${mediaType}-${r.id}`)}
+                  mustWatch={mustWatchKeys.has(`${mediaType}-${r.id}`)}
                   rating={r.vote_average}
                 />
               ))}

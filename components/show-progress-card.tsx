@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Tv } from "lucide-react";
 import { tmdbPoster } from "@/lib/config";
+import MustWatchBadge from "@/components/must-watch-badge";
 import ProgressBar from "@/components/progress-bar";
 
 export default function ShowProgressCard({
@@ -16,6 +17,7 @@ export default function ShowProgressCard({
   width,
   compact = false,
   color,
+  mustWatch,
 }: {
   href: string;
   title: string;
@@ -30,6 +32,8 @@ export default function ShowProgressCard({
   compact?: boolean;
   /** Override the progress bar's default brand color, e.g. show air status. */
   color?: string;
+  /** Shows the Must Watch flame badge. */
+  mustWatch?: boolean;
 }) {
   const poster = tmdbPoster(posterPath, "w342");
 
@@ -53,6 +57,7 @@ export default function ShowProgressCard({
             <Tv size={28} />
           </div>
         )}
+        {mustWatch && <MustWatchBadge />}
         <div className="absolute inset-x-0 bottom-0">
           <ProgressBar value={seen} max={total} flush color={color} />
         </div>

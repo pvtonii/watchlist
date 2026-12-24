@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.29.0 (2026-12-24) — definida em `lib/config.ts`
+**Versão atual:** v1.30.0 (2026-12-24) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -41,6 +41,7 @@
 | Card de pôster (busca/home) | `components/poster-card.tsx` |
 | Card grande com barra de progresso na borda (Home > Up Next) | `components/show-progress-card.tsx` |
 | Botão Must Watch (detalhe de filme/série; estilo em `app/globals.css`) | `components/must-watch-button.tsx` |
+| Selo da chama Must Watch no canto dos pôsteres (Home, Busca) | `components/must-watch-badge.tsx` |
 | Escolha dos streamings que você tem (Profile) | `components/streaming-services.tsx` |
 | Ligar/desligar avisos de streaming (Profile) | `components/streaming-alerts.tsx` + `lib/push-client.ts` |
 | Recebe e mostra os avisos no aparelho (sem cache, de propósito) | `public/push-sw.js` |
@@ -82,8 +83,9 @@
 - **Must Watch** (2026-12-23): destaque além do status, em Home > Must Watch.
   Marcar um título fora da lista salva como Want to Watch. Não aparece se o
   título está completed ou dropped (`isMustWatch` em `lib/config.ts`).
-  Em My List (Movies e TV Shows) tem filtro e badge próprios (2026-12-24); o
-  título continua aparecendo também em Haven't Started/Watching.
+  Em My List (Movies e TV Shows) tem filtro e badge de texto próprios (2026-12-24);
+  o título continua aparecendo também em Haven't Started/Watching. Na Home e na
+  Busca, o selo da chama fica no canto do pôster (menos na aba Must Watch).
 - Stopped só aparece em série com 1+ episódio visto (ou que já está Stopped).
 - **Avisos de streaming** (2026-12-23): filmes em Want to Watch/Must Watch,
   checados 1x por dia (17h UTC). Avisa 1 vez por filme quando entra em cada

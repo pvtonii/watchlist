@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Film, Check, Star } from "lucide-react";
+import MustWatchBadge from "@/components/must-watch-badge";
 import { tmdbPoster } from "@/lib/config";
 import type { MediaType } from "@/lib/tmdb-types";
 
@@ -14,6 +15,7 @@ export default function PosterCard({
   sub,
   width,
   inLibrary,
+  mustWatch,
   rating,
   freeLabel,
 }: {
@@ -26,6 +28,8 @@ export default function PosterCard({
   width?: number;
   /** Shows a checkmark badge — already in the user's library, regardless of status. */
   inLibrary?: boolean;
+  /** Shows the Must Watch flame badge. */
+  mustWatch?: boolean;
   /** TMDB vote_average (0-10) — shown as a community rating badge. */
   rating?: number;
   /** Name of a free (ad-supported) provider, e.g. "Tubi" — shown as a badge. */
@@ -53,6 +57,7 @@ export default function PosterCard({
             <Film size={28} />
           </div>
         )}
+        {mustWatch && <MustWatchBadge />}
         {inLibrary && (
           <div
             title="In your list"
