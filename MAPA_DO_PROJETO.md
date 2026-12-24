@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.25.0 (2026-12-23) — definida em `lib/config.ts`
+**Versão atual:** v1.26.0 (2026-12-23) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -41,6 +41,11 @@
 | Card grande com barra de progresso na borda (Home > Up Next) | `components/show-progress-card.tsx` |
 | Botão Must Watch (detalhe de filme/série; estilo em `app/globals.css`) | `components/must-watch-button.tsx` |
 | Escolha dos streamings que você tem (Profile) | `components/streaming-services.tsx` |
+| Ligar/desligar avisos de streaming (Profile) | `components/streaming-alerts.tsx` + `lib/push-client.ts` |
+| Recebe e mostra os avisos no aparelho (sem cache, de propósito) | `public/push-sw.js` |
+| **Checagem diária** dos filmes e envio dos avisos | `app/api/streaming-check/route.ts` (horário em `vercel.json`) |
+| Quando um filme vira aviso, e o texto dele | `lib/streaming-alerts.ts` |
+| Chaves e envio dos avisos (server) | `lib/push.ts` |
 | Barra de progresso | `components/progress-bar.tsx` |
 | Botão "Update App" anti-cache | `components/refresh-button.tsx` |
 | Header de detalhe (pôster + infos) | `components/detail-header.tsx` |
@@ -63,7 +68,9 @@
 - `library_items` — 1 linha por filme/série do usuário: `status` ∈ watchlist/watching/completed/dropped + cache de título/pôster. Único por (user, tmdb_id, media_type).
 - `watched_episodes` — 1 linha por episódio assistido (show, season, episode).
 - `library_items.must_watch` — destaque Must Watch, independente do status.
-- `user_settings` — 1 linha por usuário: `streaming_services` (sem linha = todos).
+- `user_settings` — 1 linha por usuário: `streaming_services` (sem linha = Netflix, HBO Max, Prime Video, Disney+ e YouTube).
+- `push_subscriptions` — 1 linha por aparelho com avisos ligados.
+- `movie_alert_state` — o que a checagem já viu de cada filme. `push_config` — par de chaves dos avisos (criado sozinho no 1º uso) e dia da última checagem. As duas só o servidor acessa.
 - RLS ativo em todas: cada usuário só vê as próprias linhas.
 
 ## Regras de negócio (v1)
@@ -74,8 +81,15 @@
   Marcar um título fora da lista salva como Want to Watch. Não aparece se o
   título está completed ou dropped (`isMustWatch` em `lib/config.ts`).
 - Stopped só aparece em série com 1+ episódio visto (ou que já está Stopped).
-- Streamings (2026-12-23): contam assinatura e grátis nos EUA, nunca aluguel ou
-  compra; comparação por id da TMDB (`STREAMING_SERVICES` em `lib/config.ts`).
+- **Avisos de streaming** (2026-12-23): filmes em Want to Watch/Must Watch,
+  checados 1x por dia (17h UTC). Avisa 1 vez por filme quando entra em cada
+  streaming (marcado ou não; se não for seu, o texto diz), quando fica grátis,
+  pra alugar ou pra comprar. Exceção: se já está num streaming seu, entrar em
+  outra assinatura não avisa. Na
+  primeira checagem de um filme só anota onde ele já está, sem avisar. Mais de
+  3 no mesmo dia viram um resumo. A rota é pública, mas só roda 1x por dia.
+- Selo verde na tela do filme: conta assinatura e grátis nos EUA, não aluguel
+  ou compra; comparação por id da TMDB (`STREAMING_SERVICES` em `lib/config.ts`).
 - Série: só existem 3 botões manuais — Want to Watch / Completed / Stopped. `watching` é
   **derivado automaticamente**, nunca tocado direto (decidido em 2026-07-06):
   - Marca 1+ episódio regular sem estar em dia → status vira `watching` (mesmo se estava

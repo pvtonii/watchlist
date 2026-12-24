@@ -4,10 +4,12 @@ import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Tv, Film, ListVideo, Radio, Drama } from "lucide-react";
 import Topbar from "@/components/topbar";
+import StreamingAlerts from "@/components/streaming-alerts";
 import StreamingServices from "@/components/streaming-services";
 import RefreshButton from "@/components/refresh-button";
 import { Button } from "@/components/ui/button";
 import { clearQueryCache } from "@/lib/query-cache";
+import { disableAlerts } from "@/lib/push-client";
 import { getSupabase } from "@/lib/supabase/client";
 import {
   useLibrary,
@@ -128,6 +130,8 @@ export default function ProfilePage() {
   );
 
   async function signOut() {
+    // While still signed in: this device stops getting this account's alerts.
+    await disableAlerts().catch(() => {});
     const { error } = await getSupabase().auth.signOut();
     // On success AuthGate reacts to the sign-out (clears data, → /login).
     // If Supabase couldn't be reached no event is fired, so do it here.
@@ -175,6 +179,7 @@ export default function ProfilePage() {
         </div>
 
         <StreamingServices />
+        <StreamingAlerts />
 
         <div className="flex flex-col gap-3">
           <RefreshButton />

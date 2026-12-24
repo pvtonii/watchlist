@@ -1,6 +1,7 @@
 "use client";
 
 import { RotateCw } from "lucide-react";
+import { PUSH_SW } from "@/lib/push-client";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -17,7 +18,13 @@ export default function RefreshButton() {
       }
       if ("serviceWorker" in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.unregister()));
+        // Keep the notifications worker: it caches nothing, and removing it
+        // would silently turn off streaming alerts on this device.
+        await Promise.all(
+          regs.map((r) =>
+            r.active?.scriptURL.endsWith(PUSH_SW) ? r.update() : r.unregister()
+          )
+        );
       }
     } catch {
       // best effort — the cache-busting reload below still runs

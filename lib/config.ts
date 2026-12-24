@@ -8,7 +8,7 @@ import type { MovieDetails, TvSummary } from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.25.0";
+export const APP_VERSION = "1.26.0";
 export const APP_RELEASE_DATE = "2026-12-23";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
@@ -139,7 +139,7 @@ function cleanProviderName(name: string): string {
 }
 
 /** De-dupes cleaned provider names case-insensitively, keeping first-seen casing. */
-function uniqueProviderNames(providers: { provider_name: string }[]): string[] {
+export function uniqueProviderNames(providers: { provider_name: string }[]): string[] {
   const seen = new Map<string, string>();
   for (const p of providers) {
     const cleaned = cleanProviderName(p.provider_name);
@@ -170,12 +170,29 @@ export const STREAMING_SERVICES = [
   { id: "prime", label: "Prime Video", providerIds: [9, 613, 2100] },
   { id: "disney", label: "Disney+", providerIds: [337] },
   { id: "youtube", label: "YouTube", providerIds: [188, 192, 235] },
+  { id: "hulu", label: "Hulu", providerIds: [15] },
+  { id: "apple", label: "Apple TV", providerIds: [350, 2243] },
+  { id: "paramount", label: "Paramount+", providerIds: [582, 633, 2303, 2616] },
+  { id: "peacock", label: "Peacock", providerIds: [386, 387, 2553] },
+  { id: "starz", label: "Starz", providerIds: [43, 634, 1794, 1855] },
+  { id: "mgm", label: "MGM+", providerIds: [34, 583, 636] },
+  { id: "amc", label: "AMC+", providerIds: [526, 528, 635, 1854] },
+  { id: "discovery", label: "Discovery+", providerIds: [520, 584] },
+  { id: "crunchyroll", label: "Crunchyroll", providerIds: [283, 1968] },
+  { id: "mubi", label: "MUBI", providerIds: [11, 201] },
+  { id: "criterion", label: "Criterion Channel", providerIds: [258] },
+  { id: "shudder", label: "Shudder", providerIds: [99, 204, 2049] },
 ] as const;
 export type StreamingServiceId = (typeof STREAMING_SERVICES)[number]["id"];
 
-/** Until you choose, assume all of them. */
-export const DEFAULT_STREAMING_SERVICES: StreamingServiceId[] =
-  STREAMING_SERVICES.map((s) => s.id);
+/** Until you choose, assume these. */
+export const DEFAULT_STREAMING_SERVICES: StreamingServiceId[] = [
+  "netflix",
+  "hbo",
+  "prime",
+  "disney",
+  "youtube",
+];
 
 /**
  * Your services that have this movie at no extra cost: subscription, free or
