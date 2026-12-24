@@ -8,7 +8,7 @@ import type { MovieDetails, TvSummary } from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.24.0";
+export const APP_VERSION = "1.25.0";
 export const APP_RELEASE_DATE = "2026-12-23";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
@@ -36,6 +36,18 @@ export const STATUS_LABELS: Record<LibraryStatus, string> = {
   completed: "Completed",
   dropped: "Stopped",
 };
+
+/**
+ * Must Watch is a highlight on top of the status, not a status. It stops
+ * counting once you've finished (or stopped) the title.
+ */
+export function isMustWatch(
+  item: { must_watch?: boolean; status: LibraryStatus } | undefined
+): boolean {
+  return Boolean(
+    item?.must_watch && item.status !== "completed" && item.status !== "dropped"
+  );
+}
 
 /** Progress bar colors on My List TV cards, based on the show's air status. */
 export const SHOW_PROGRESS_COLORS = {
@@ -145,6 +157,45 @@ export function freeWatchProviders(movie: MovieDetails): string[] {
   const providers = movie.watch_providers?.results?.[AVAILABILITY_REGION];
   const freeProviders = [...(providers?.free ?? []), ...(providers?.ads ?? [])];
   return uniqueProviderNames(freeProviders);
+}
+
+/**
+ * Services you can say you have (Profile). `providerIds` are TMDB's US ids,
+ * one per plan/reseller of the same service. Matched by id, not by name:
+ * "Apple TV Amazon Channel" is not Prime Video.
+ */
+export const STREAMING_SERVICES = [
+  { id: "netflix", label: "Netflix", providerIds: [8, 175, 1796] },
+  { id: "hbo", label: "HBO Max", providerIds: [1899, 1825] },
+  { id: "prime", label: "Prime Video", providerIds: [9, 613, 2100] },
+  { id: "disney", label: "Disney+", providerIds: [337] },
+  { id: "youtube", label: "YouTube", providerIds: [188, 192, 235] },
+] as const;
+export type StreamingServiceId = (typeof STREAMING_SERVICES)[number]["id"];
+
+/** Until you choose, assume all of them. */
+export const DEFAULT_STREAMING_SERVICES: StreamingServiceId[] =
+  STREAMING_SERVICES.map((s) => s.id);
+
+/**
+ * Your services that have this movie at no extra cost: subscription, free or
+ * with ads. Rent/buy never counts.
+ */
+export function myStreamingLabels(
+  movie: MovieDetails,
+  mine: readonly StreamingServiceId[]
+): string[] {
+  const providers = movie.watch_providers?.results?.[AVAILABILITY_REGION];
+  const ids = new Set(
+    [
+      ...(providers?.flatrate ?? []),
+      ...(providers?.free ?? []),
+      ...(providers?.ads ?? []),
+    ].map((p) => p.provider_id)
+  );
+  return STREAMING_SERVICES.filter(
+    (s) => mine.includes(s.id) && s.providerIds.some((id) => ids.has(id))
+  ).map((s) => s.label);
 }
 
 export type MovieAvailability =

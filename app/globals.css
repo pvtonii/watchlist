@@ -52,6 +52,10 @@
   --brand-ink: #0c111b;
   --ok: #34d399;
   --bad: #f87171;
+  --hot-1: #ff7a18;
+  --hot-2: #ff2d6f;
+  --hot-glow: rgba(255, 61, 90, 0.45);
+  --hot-ink: #1a0508;
   --tabs-bg: rgba(18, 24, 38, 0.94);
 
   /* shadcn/tailwind mapping */
@@ -177,6 +181,69 @@
 }
 .hscroll::-webkit-scrollbar {
   display: none;
+}
+
+/* Must Watch: o único botão "em chamas" do app */
+.must-watch-tab {
+  background: linear-gradient(100deg, var(--hot-1), var(--hot-2));
+  color: var(--hot-ink);
+}
+
+.must-watch-btn {
+  display: flex;
+  width: 100%;
+  height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  /* fundo escuro + borda em degradê */
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(100deg, var(--hot-1), var(--hot-2)) border-box;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+  transition: transform 0.15s ease;
+}
+.must-watch-btn:active {
+  transform: scale(0.97);
+}
+.must-watch-btn:disabled {
+  opacity: 0.7;
+}
+.must-watch-flame {
+  color: var(--hot-1);
+}
+.must-watch-btn[data-active="true"] {
+  background: linear-gradient(100deg, var(--hot-1), var(--hot-2)) border-box;
+  color: var(--hot-ink);
+  box-shadow: 0 4px 22px var(--hot-glow);
+  animation: must-watch-pop 0.4s ease-out;
+}
+.must-watch-btn[data-active="true"] .must-watch-flame {
+  color: var(--hot-ink);
+  fill: currentColor;
+  animation: must-watch-flicker 1.4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+@keyframes must-watch-pop {
+  40% {
+    transform: scale(1.04);
+  }
+}
+@keyframes must-watch-flicker {
+  50% {
+    transform: scale(1.12, 1.2) rotate(-4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .must-watch-btn,
+  .must-watch-btn .must-watch-flame {
+    animation: none !important;
+    transition: none;
+  }
 }
 
 @keyframes load-wave {

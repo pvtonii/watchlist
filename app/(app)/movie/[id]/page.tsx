@@ -4,17 +4,25 @@ import { use } from "react";
 import { Bookmark, Check } from "lucide-react";
 import Topbar from "@/components/topbar";
 import DetailHeader from "@/components/detail-header";
+import MustWatchButton from "@/components/must-watch-button";
 import CastRow from "@/components/cast-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useLibrary,
   useSetStatus,
+  useSetMustWatch,
+  useStreamingServices,
   useRemoveFromLibrary,
   useTmdb,
 } from "@/lib/hooks";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import type { MovieDetails } from "@/lib/tmdb-types";
-import { movieAvailability, type LibraryStatus } from "@/lib/config";
+import {
+  isMustWatch,
+  movieAvailability,
+  myStreamingLabels,
+  type LibraryStatus,
+} from "@/lib/config";
 
 export default function MoviePage({
   params,
@@ -27,12 +35,15 @@ export default function MoviePage({
   const { data: movie, isLoading, error } = useTmdb<MovieDetails>(`/movie/${id}`);
   const { data: library } = useLibrary();
   const setStatus = useSetStatus();
+  const setMustWatch = useSetMustWatch();
   const removeItem = useRemoveFromLibrary();
+  const { data: myServices } = useStreamingServices();
 
   const item = library?.find(
     (i) => i.tmdb_id === movieId && i.media_type === "movie"
   );
-  const busy = setStatus.isPending || removeItem.isPending;
+  const busy = 
+    setStatus.isPending || setMustWatch.isPending || removeItem.isPending;
 
   function toggle(status: LibraryStatus) {
     if (!movie) return;
@@ -48,6 +59,19 @@ export default function MoviePage({
         release_date: movie.release_date || null,
       });
     }
+  }
+
+  function toggleMustWatch() {
+    if (!movie) return;
+    setMustWatch.mutate({
+      tmdb_id: movieId,
+      media_type: "movie",
+      status: "watchlist",
+      must_watch: !isMustWatch(item),
+      title: movie.title,
+      poster_path: movie.poster_path,
+      release_date: movie.release_date || null,
+    });
   }
 
   return (
@@ -76,6 +100,14 @@ export default function MoviePage({
             />
 
             {(() => {
+              const mine = myStreamingLabels(movie, myServices ?? []);
+              if (mine.length > 0) {
+                return (
+                  <span className="-mt-3 flex items-center gap-1 self-center rounded-full bg-secondary px-3 py-1 text-xs font-bold text-success">
+                    <Check size={12} strokeWidth={3} /> On {mine.join(", ")}
+                  </span>
+                );
+              }
               const availability = movieAvailability(movie);
               return availability.kind !== "unknown" ? (
                 <span className="-mt-3 self-center rounded-full bg-secondary px-3 py-1 text-xs font-bold text-primary">
@@ -83,6 +115,16 @@ export default function MoviePage({
                 </span>
               ) : null;
             })()}
+
+            {/* já visto = não faz mais sentido "quero muito ver" */}
+            {library && item?.status !== "completed" && (
+              <MustWatchButton
+                active={isMustWatch(item)}
+                disabled={busy}
+                failed={setMustWatch.isError}
+                onClick={toggleMustWatch}
+              />
+            )}
 
             {/* actions: tocar de novo remove da lista */}
             <div className="grid grid-cols-2 gap-3">

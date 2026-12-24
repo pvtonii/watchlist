@@ -7,7 +7,8 @@ import {
   useQueries,
 } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase/client";
-import type { LibraryStatus } from "@/lib/config";
+import { DEFAULT_STREAMING_SERVICES } from "@/lib/config";
+import type { LibraryStatus, StreamingServiceId } from "@/lib/config";
 import { toTvSummary } from "@/lib/tmdb-types";
 import type {
   MediaType,
@@ -27,6 +28,8 @@ export interface LibraryItem {
   title: string;
   poster_path: string | null;
   release_date: string | null;
+  /** Optional: copies saved on the device before v1.25.0 don't have it. */
+  must_watch?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -142,6 +145,25 @@ export function useSetStatus() {
   });
 }
 
+/** Marks/unmarks Must Watch, saving the title to the library if needed. */
+export function useSetMustWatch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: SetStatusInput & { must_watch: boolean }) => {
+      const supabase = getSupabase();
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+      if (userError || !userData.user) throw new Error("Not signed in");
+      const { error } = await supabase.from("library_items").upsert(
+        { ...input, user_id: userData.user.id },
+        { onConflict: "user_id,tmdb_id,media_type" }
+      );
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["library"] }),
+  });
+}
+
 export function useRemoveFromLibrary() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -155,6 +177,54 @@ export function useRemoveFromLibrary() {
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["library"] }),
+  });
+}
+
+/* ---------------- Settings ---------------- */
+
+/** Streaming services the user has. No row yet = the default list. */
+export function useStreamingServices() {
+  return useQuery<StreamingServiceId[]>({
+    queryKey: ["streaming-services"],
+    queryFn: async () => {
+      await requireSession();
+      const { data, error } = await getSupabase()
+        .from("user_settings")
+        .select("streaming_services")
+        .maybeSingle();
+      if (error) throw error;
+      return data?.streaming_services ?? DEFAULT_STREAMING_SERVICES;
+    },
+  });
+}
+
+export function useSetStreamingServices() {
+  const queryClient = useQueryClient();
+  const queryKey = ["streaming-services"];
+  return useMutation({
+    // One save at a time, so quick taps can't land out of order.
+    scope: { id: "streaming-services" },
+    mutationFn: async (services: StreamingServiceId[]) => {
+      const supabase = getSupabase();
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+      if (userError || !userData.user) throw new Error("Not signed in");
+      const { error } = await supabase
+        .from("user_settings")
+        .upsert({ user_id: userData.user.id, streaming_services: services });
+      if (error) throw error;
+    },
+    onMutate: async (services) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, services);
+    },
+    // On failure this also brings back what's really saved.
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: queryKey }) <= 1) {
+        return queryClient.invalidateQueries({ queryKey });
+      }
+    },
+    mutationKey: queryKey,
   });
 }
 

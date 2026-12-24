@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useIsRestoring } from "@tanstack/react-query";
-import { ChevronDown, Tv, Search } from "lucide-react";
+import { ChevronDown, Flame, Tv, Search } from "lucide-react";
 import Topbar from "@/components/topbar";
 import PosterCard from "@/components/poster-card";
 import ShowProgressCard from "@/components/show-progress-card";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/hooks";
 import {
   APP_NAME,
+  isMustWatch,
   regularEpisodeTotal,
   showProgressColor,
   tmdbPoster,
@@ -34,11 +35,12 @@ import { itemTitle } from "@/lib/tmdb-types";
 const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000; // "haven't seen in a while" threshold
 const POSTER_GRID = "grid grid-cols-4 gap-x-2.5 gap-y-5";
 
-const HOME_TABS = ["tv", "movie"] as const;
+const HOME_TABS = ["tv", "movie", "must"] as const;
 type HomeTab = (typeof HOME_TABS)[number];
 const HOME_TAB_LABELS: Record<HomeTab, string> = {
   tv: "TV Shows",
   movie: "Movies",
+  must: "Must Watch",
 };
 
 /** Reads UI state from the URL so it survives navigating into a detail page
@@ -177,6 +179,13 @@ export default function HomePage() {
     .filter((i) => i.media_type === "movie" && i.status === "watchlist")
     .sort((a, b) => (a.release_date ?? "").localeCompare(b.release_date ?? ""));
 
+  // Most recently added first (the library comes sorted by updated_at).
+  const mustWatch = (library ?? []).filter(isMustWatch);
+  const mustWatchGroups = [
+    { title: "TV Shows", items: mustWatch.filter((i) => i.media_type === "tv") },
+    { title: "Movies", items: mustWatch.filter((i) => i.media_type === "movie") },
+  ].filter((group) => group.items.length > 0);
+
   const wantToWatchDetailQueries = useMovieDetailsMany(
     wantToWatchMovies.map((i) => i.tmdb_id)
   );
@@ -253,17 +262,20 @@ export default function HomePage() {
       <Topbar title={APP_NAME} brand loadStatus={loadStatus} />
       <main className="content flex flex-col gap-7 pt-2">
         {/* -------- TV Shows / Movies tabs -------- */}
-        <div className="grid grid-cols-2 gap-2 rounded-full bg-secondary p-1">
+        <div className="grid grid-cols-3 gap-1 rounded-full bg-secondary p-1">
           {HOME_TABS.map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`rounded-full py-1.5 text-xs font-bold transition-colors ${
+              className={`flex items-center justify-center gap-1 rounded-full py-1.5 text-xs font-bold transition-colors ${
                 tab === t
-                  ? "bg-primary text-primary-foreground"
+                  ? t === "must"
+                    ? "must-watch-tab"
+                    : "bg-primary text-primary-foreground"
                   : "text-muted-foreground"
               }`}
             >
+              {t === "must" && <Flame size={13} aria-hidden />}
               {HOME_TAB_LABELS[t]}
             </button>
           ))}
@@ -468,6 +480,37 @@ export default function HomePage() {
             </section>
           </>
         )}
+
+        {tab === "must" &&
+          (mustWatchGroups.length === 0 ? (
+            <div className="rounded-xl bg-card p-4 text-sm text-muted-foreground">
+              Nothing here yet. Open a movie or TV show and tap Must Watch.
+              <Link
+                href="/search"
+                className="mt-3 flex items-center gap-1.5 font-semibold text-primary"
+              >
+                <Search size={14} /> Search titles
+              </Link>
+            </div>
+          ) : (
+            mustWatchGroups.map((group) => (
+              <section key={group.title}>
+                <h2 className="mb-3 text-base font-bold">{group.title}</h2>
+                <div className="grid grid-cols-3 gap-x-3 gap-y-5">
+                  {group.items.map((item) => (
+                    <PosterCard
+                      key={item.id}
+                      id={item.tmdb_id}
+                      mediaType={item.media_type}
+                      title={item.title}
+                      posterPath={item.poster_path}
+                      sub={item.release_date?.slice(0, 4)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))
+          ))}
       </main>
     </>
   );

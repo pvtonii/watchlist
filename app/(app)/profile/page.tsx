@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Tv, Film, ListVideo, Radio, Drama } from "lucide-react";
 import Topbar from "@/components/topbar";
+import StreamingServices from "@/components/streaming-services";
 import RefreshButton from "@/components/refresh-button";
 import { Button } from "@/components/ui/button";
 import { clearQueryCache } from "@/lib/query-cache";
@@ -172,6 +173,8 @@ export default function ProfilePage() {
           <TopList title="Top Networks" icon={<Radio size={16} />} items={topNetworks} />
           <TopList title="Top Genres" icon={<Drama size={16} />} items={topGenres} />
         </div>
+
+        <StreamingServices />
 
         <div className="flex flex-col gap-3">
           <RefreshButton />

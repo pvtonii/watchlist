@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.21.0 (2026-12-20) — definida em `lib/config.ts`
+**Versão atual:** v1.25.0 (2026-12-23) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -15,7 +15,7 @@
 | Meta tags PWA (viewport, theme-color, apple-*) | `app/layout.tsx` |
 | Manifest PWA | `app/manifest.ts` |
 | Ícones do app | `public/icons/` (gerados; fundo sólido #0c111b) |
-| **Tela Home** (abas TV Shows/Movies em grade de 4: Up Next, Want to Watch, Upcoming Movies) | `app/(app)/page.tsx` |
+| **Tela Home** (abas TV Shows/Movies/Must Watch em grade de 4: Up Next, Want to Watch, Upcoming Movies) | `app/(app)/page.tsx` |
 | Tela de loading (splash de marca, cold start + `app/(app)/loading.tsx`) | `components/app-splash.tsx` |
 | Indicador de carregamento ao lado de WatchList na abertura e na Home | `components/load-indicator.tsx` |
 | **Tela Busca** | `app/(app)/search/page.tsx` |
@@ -34,11 +34,13 @@
 | Tipos do TMDB | `lib/tmdb-types.ts` |
 | **Hooks de dados (React Query + Supabase): library, episódios, toggles** | `lib/hooks.ts` |
 | Clientes Supabase (browser / server) | `lib/supabase/client.ts` / `lib/supabase/server.ts` |
-| **Schema do banco + RLS** | `supabase/schema.sql` |
+| **Schema do banco + RLS** | `supabase/schema.sql` (mudanças avulsas em `supabase/migrations/`) |
 | Bottom nav (fixa, filha direta do body — NÃO mover pra dentro do #app) | `components/bottom-nav.tsx` |
 | Topbar (sticky, com botão voltar) | `components/topbar.tsx` |
 | Card de pôster (busca/home) | `components/poster-card.tsx` |
 | Card grande com barra de progresso na borda (Home > Up Next) | `components/show-progress-card.tsx` |
+| Botão Must Watch (detalhe de filme/série; estilo em `app/globals.css`) | `components/must-watch-button.tsx` |
+| Escolha dos streamings que você tem (Profile) | `components/streaming-services.tsx` |
 | Barra de progresso | `components/progress-bar.tsx` |
 | Botão "Update App" anti-cache | `components/refresh-button.tsx` |
 | Header de detalhe (pôster + infos) | `components/detail-header.tsx` |
@@ -60,12 +62,20 @@
 
 - `library_items` — 1 linha por filme/série do usuário: `status` ∈ watchlist/watching/completed/dropped + cache de título/pôster. Único por (user, tmdb_id, media_type).
 - `watched_episodes` — 1 linha por episódio assistido (show, season, episode).
-- RLS ativo nas duas: cada usuário só vê as próprias linhas.
+- `library_items.must_watch` — destaque Must Watch, independente do status.
+- `user_settings` — 1 linha por usuário: `streaming_services` (sem linha = todos).
+- RLS ativo em todas: cada usuário só vê as próprias linhas.
 
 ## Regras de negócio (v1)
 
 - Filme "assistido" = status `completed` (sem tracking por episódio).
 - Progresso de série = episódios assistidos ÷ total (specials/temporada 0 fora da conta, mas listadas e marcáveis).
+- **Must Watch** (2026-12-23): destaque além do status, em Home > Must Watch.
+  Marcar um título fora da lista salva como Want to Watch. Não aparece se o
+  título está completed ou dropped (`isMustWatch` em `lib/config.ts`).
+- Stopped só aparece em série com 1+ episódio visto (ou que já está Stopped).
+- Streamings (2026-12-23): contam assinatura e grátis nos EUA, nunca aluguel ou
+  compra; comparação por id da TMDB (`STREAMING_SERVICES` em `lib/config.ts`).
 - Série: só existem 3 botões manuais — Want to Watch / Completed / Stopped. `watching` é
   **derivado automaticamente**, nunca tocado direto (decidido em 2026-07-06):
   - Marca 1+ episódio regular sem estar em dia → status vira `watching` (mesmo se estava
@@ -156,7 +166,7 @@
 - Home (decidido em 2026-07-10, substitui a versão de 3 abas de 2026-07-09):
   2 abas em pílula — **TV Shows** (Up Next + Haven't Seen in a While +
   Upcoming Episodes, essa última em formato lista/linha, não em grade) e
-  **Movies** (Upcoming Movies + Want to Watch). Upcoming Movies fica no topo,
+  **Movies** (Upcoming Movies + Want to Watch); a 3ª, **Must Watch**, é de 2026-12-23. Upcoming Movies fica no topo,
   recolhida por padrão, igual a Upcoming Episodes (2026-12-23). Cards de TV (`ShowProgressCard`)
   e de filme (`PosterCard`) usam o mesmo tamanho fluido, em grade
   `grid-cols-4` (`POSTER_GRID` em `app/(app)/page.tsx`) — sem mais

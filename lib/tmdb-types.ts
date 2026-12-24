@@ -32,6 +32,7 @@ export interface CastMember {
 }
 
 export interface WatchProviderEntry {
+  provider_id: number;
   provider_name: string;
 }
 

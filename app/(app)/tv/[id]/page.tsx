@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronRight, CalendarClock, Trash2 } from "lucide-react";
 import Topbar from "@/components/topbar";
 import DetailHeader from "@/components/detail-header";
+import MustWatchButton from "@/components/must-watch-button";
 import CastRow from "@/components/cast-row";
 import ProgressBar from "@/components/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +21,7 @@ import {
 import {
   useLibrary,
   useSetStatus,
+  useSetMustWatch,
   useRemoveFromLibrary,
   useTmdb,
   useWatchedEpisodes,
@@ -29,23 +31,12 @@ import {
 import { fmtDate } from "@/lib/format";
 import {
   STATUS_LABELS,
+  isMustWatch,
   showProgressColor,
   type LibraryStatus,
 } from "@/lib/config";
 import { seasonEpisodeLabel } from "@/lib/format";
 import type { TvDetails } from "@/lib/tmdb-types";
-
-// "Watching" is derived automatically from episode progress, never tapped directly.
-const ALL_MANUAL_TV_STATUSES: readonly LibraryStatus[] = [
-  "watchlist",
-  "completed",
-  "dropped",
-];
-// Once any episode is watched, "Want to Watch" no longer makes sense.
-const IN_PROGRESS_MANUAL_TV_STATUSES: readonly LibraryStatus[] = [
-  "completed",
-  "dropped",
-];
 
 export default function TvPage({
   params,
@@ -59,6 +50,7 @@ export default function TvPage({
   const { data: library } = useLibrary();
   const { data: watched } = useWatchedEpisodes();
   const setStatus = useSetStatus();
+  const setMustWatch = useSetMustWatch();
   const removeItem = useRemoveFromLibrary();
   const markSeason = useMarkSeason();
   const [confirmCompletedOpen, setConfirmCompletedOpen] = useState(false);
@@ -67,7 +59,11 @@ export default function TvPage({
   const item = library?.find(
     (i) => i.tmdb_id === showId && i.media_type === "tv"
   );
-  const busy = setStatus.isPending || removeItem.isPending || markSeason.isPending;
+  const busy =
+    setStatus.isPending ||
+    setMustWatch.isPending ||
+    removeItem.isPending ||
+    markSeason.isPending;
   const seasonCounts = watchedCountBySeason(watched, showId);
   const barColor = showProgressColor(item?.status, show?.status);
 
@@ -84,8 +80,15 @@ export default function TvPage({
     (sum, s) => sum + Math.min(seasonCounts.get(s.season_number) ?? 0, s.episode_count),
     0
   );
-  const manualStatuses =
-    totalWatched > 0 ? IN_PROGRESS_MANUAL_TV_STATUSES : ALL_MANUAL_TV_STATUSES;
+  // "Watching" is derived automatically from episode progress, never tapped directly.
+  const manualStatuses: LibraryStatus[] = ["completed"];
+  // Once any episode is watched, "Want to Watch" no longer makes sense.
+  if (totalWatched === 0) manualStatuses.unshift("watchlist");
+  // You can't stop what you never started. Specials count as started, and a
+  // show already marked Stopped keeps the button so it can be undone.
+  if (seasonCounts.size > 0 || item?.status === "dropped") {
+    manualStatuses.push("dropped");
+  }
 
   function toggle(status: LibraryStatus) {
     if (!show) return;
@@ -101,6 +104,26 @@ export default function TvPage({
         release_date: show.first_air_date || null,
       });
     }
+  }
+
+  function toggleMustWatch() {
+    if (!show) return;
+    // Wanting to watch a Stopped show again puts it back in play.
+    const status =
+      item && item.status !== "dropped"
+        ? item.status
+        : totalWatched > 0
+          ? "watching"
+          : "watchlist";
+    setMustWatch.mutate({
+      tmdb_id: showId,
+      media_type: "tv",
+      status,
+      must_watch: !isMustWatch(item),
+      title: show.name,
+      poster_path: show.poster_path,
+      release_date: show.first_air_date || null,
+    });
   }
 
   /** Tapping "Completed" marks every episode watched — confirm first. */
@@ -168,6 +191,15 @@ export default function TvPage({
                 show.genres.map((g) => g.name).join(", "),
               ]}
             />
+
+            {library && watched && item?.status !== "completed" && (
+              <MustWatchButton
+                active={isMustWatch(item)}
+                disabled={busy}
+                failed={setMustWatch.isError}
+                onClick={toggleMustWatch}
+              />
+            )}
 
             {/* status chips — tocar de novo remove da lista. "Watching" é automático. */}
             <div
