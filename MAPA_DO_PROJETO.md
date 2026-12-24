@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.28.0 (2026-12-24) — definida em `lib/config.ts`
+**Versão atual:** v1.29.0 (2026-12-24) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -82,8 +82,8 @@
 - **Must Watch** (2026-12-23): destaque além do status, em Home > Must Watch.
   Marcar um título fora da lista salva como Want to Watch. Não aparece se o
   título está completed ou dropped (`isMustWatch` em `lib/config.ts`).
-  Em My List > Movies tem filtro e badge próprios (2026-12-24); o filme continua
-  aparecendo também em Haven't Started.
+  Em My List (Movies e TV Shows) tem filtro e badge próprios (2026-12-24); o
+  título continua aparecendo também em Haven't Started/Watching.
 - Stopped só aparece em série com 1+ episódio visto (ou que já está Stopped).
 - **Avisos de streaming** (2026-12-23): filmes em Want to Watch/Must Watch,
   checados 1x por dia (17h UTC). Avisa 1 vez por filme quando entra em cada

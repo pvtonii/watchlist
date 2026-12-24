@@ -42,8 +42,8 @@ const MEDIA_TYPE_LABELS: Record<MediaTypeFilter, string> = {
 // - upToDate       = status completed, show still airing (not Ended/Canceled)
 // - finished       = status completed, show has genuinely ended (or any movie)
 // - stopped        = status dropped (TV only)
-// mustWatch (movies only) is a highlight, not a bucket: those movies also
-// show up under haventStarted.
+// mustWatch is a highlight, not a bucket: those titles also show up under
+// haventStarted or watching.
 type ProgressFilter =
   | "all"
   | "mustWatch"
@@ -62,7 +62,7 @@ const PROGRESS_LABELS: Record<ProgressFilter, string> = {
   stopped: "Stopped",
 };
 const PROGRESS_OPTIONS_BY_MEDIA_TYPE: Record<MediaTypeFilter, readonly ProgressFilter[]> = {
-  tv: ["all", "watching", "haventStarted", "upToDate", "finished", "stopped"],
+  tv: ["all", "mustWatch", "watching", "haventStarted", "upToDate", "finished", "stopped"],
   movie: ["all", "mustWatch", "haventStarted", "finished"],
 };
 const DEFAULT_PROGRESS_BY_MEDIA_TYPE: Record<MediaTypeFilter, ProgressFilter> = {
@@ -85,19 +85,32 @@ const SORT_OPTIONS: readonly SortOption[] = [
 ];
 const DEFAULT_SORT: SortOption = "lastWatched";
 
-// "Last Watched" is meaningless for "Haven't Started" and "Must Watch" —
-// nothing there has ever been watched, so the whole list would just fall back
-// to A-Z anyway.
-function isUnwatchedFilter(progress: ProgressFilter): boolean {
-  return progress === "haventStarted" || progress === "mustWatch";
+// "Last Watched" is meaningless for "Haven't Started" and for Must Watch
+// movies — nothing there has ever been watched, so the whole list would just
+// fall back to A-Z anyway. Must Watch shows can be partly watched, so they
+// keep it.
+function isUnwatchedFilter(
+  progress: ProgressFilter,
+  mediaType: MediaTypeFilter
+): boolean {
+  return (
+    progress === "haventStarted" ||
+    (progress === "mustWatch" && mediaType === "movie")
+  );
 }
-function sortOptionsFor(progress: ProgressFilter): readonly SortOption[] {
-  return isUnwatchedFilter(progress)
+function sortOptionsFor(
+  progress: ProgressFilter,
+  mediaType: MediaTypeFilter
+): readonly SortOption[] {
+  return isUnwatchedFilter(progress, mediaType)
     ? SORT_OPTIONS.filter((o) => o !== "lastWatched")
     : SORT_OPTIONS;
 }
-function defaultSortFor(progress: ProgressFilter): SortOption {
-  return isUnwatchedFilter(progress) ? "lastAdded" : DEFAULT_SORT;
+function defaultSortFor(
+  progress: ProgressFilter,
+  mediaType: MediaTypeFilter
+): SortOption {
+  return isUnwatchedFilter(progress, mediaType) ? "lastAdded" : DEFAULT_SORT;
 }
 
 // Reads UI state (tab/media/sort) from the URL so it survives navigating
@@ -115,12 +128,16 @@ function readProgress(params: URLSearchParams, mediaType: MediaTypeFilter): Prog
     ? (value as ProgressFilter)
     : DEFAULT_PROGRESS_BY_MEDIA_TYPE[mediaType];
 }
-function readSort(params: URLSearchParams, progress: ProgressFilter): SortOption {
+function readSort(
+  params: URLSearchParams,
+  progress: ProgressFilter,
+  mediaType: MediaTypeFilter
+): SortOption {
   const value = params.get("sort");
-  const options = sortOptionsFor(progress);
+  const options = sortOptionsFor(progress, mediaType);
   return (options as readonly string[]).includes(value ?? "")
     ? (value as SortOption)
-    : defaultSortFor(progress);
+    : defaultSortFor(progress, mediaType);
 }
 
 /** TV Time-style progress bucket for a library item (display-only, never persisted). */
@@ -151,14 +168,14 @@ export default function LibraryPage() {
     readProgress(searchParams, mediaType)
   );
   const [sortBy, setSortByState] = useState<SortOption>(() =>
-    readSort(searchParams, readProgress(searchParams, mediaType))
+    readSort(searchParams, readProgress(searchParams, mediaType), mediaType)
   );
   const [searchText, setSearchText] = useState("");
   const { data: library, isPending: isLoading } = useLibrary();
   const { data: watched } = useWatchedEpisodes();
 
   const progressOptions = PROGRESS_OPTIONS_BY_MEDIA_TYPE[mediaType];
-  const sortOptions = sortOptionsFor(progress);
+  const sortOptions = sortOptionsFor(progress, mediaType);
 
   // Mirror state into the URL (replace, not push — this is a filter tweak,
   // not a new "place" to visit) so it's whatever's there when you come back.
@@ -171,10 +188,14 @@ export default function LibraryPage() {
   // Switching progress can make the current sort unavailable (e.g. leaving
   // "Last Watched" selected when moving into "Haven't Started") — fall back
   // to a sensible default instead of leaving an invalid sort selected.
-  function applyProgress(next: ProgressFilter, patch: Record<string, string>) {
+  function applyProgress(
+    next: ProgressFilter,
+    type: MediaTypeFilter,
+    patch: Record<string, string>
+  ) {
     setProgressState(next);
-    if (!sortOptionsFor(next).includes(sortBy)) {
-      const fallback = defaultSortFor(next);
+    if (!sortOptionsFor(next, type).includes(sortBy)) {
+      const fallback = defaultSortFor(next, type);
       setSortByState(fallback);
       patch.sort = fallback;
     }
@@ -182,7 +203,7 @@ export default function LibraryPage() {
   }
 
   function setProgress(next: ProgressFilter) {
-    applyProgress(next, { progress: next });
+    applyProgress(next, mediaType, { progress: next });
   }
 
   function setSortBy(next: SortOption) {
@@ -193,7 +214,7 @@ export default function LibraryPage() {
   function selectMediaType(type: MediaTypeFilter) {
     const nextProgress = DEFAULT_PROGRESS_BY_MEDIA_TYPE[type];
     setMediaTypeState(type);
-    applyProgress(nextProgress, { media: type, progress: nextProgress });
+    applyProgress(nextProgress, type, { media: type, progress: nextProgress });
   }
 
   function clearSearch() {
@@ -463,7 +484,7 @@ export default function LibraryPage() {
               : null;
             const showAvailability =
               availability !== null && availability.kind !== "unknown";
-            const mustWatch = item.media_type === "movie" && isMustWatch(item);
+            const mustWatch = isMustWatch(item);
 
             return (
               <Link
