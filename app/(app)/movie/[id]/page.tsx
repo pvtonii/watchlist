@@ -85,70 +85,72 @@ export default function MoviePage({
 
         {movie && (
           <>
-            <DetailHeader
-              title={movie.title}
-              posterPath={movie.poster_path}
-              lines={[
-                fmtDate(movie.release_date),
-                [
-                  movie.runtime ? `${movie.runtime} min` : null,
-                  movie.genres.map((g) => g.name).join(", ") || null,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-              ]}
-            />
+            <div className="flex flex-col gap-3">
+              <DetailHeader
+                title={movie.title}
+                posterPath={movie.poster_path}
+                lines={[
+                  fmtDate(movie.release_date),
+                  [
+                    movie.runtime ? `${movie.runtime} min` : null,
+                    movie.genres.map((g) => g.name).join(", ") || null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                ]}
+              >
+                {(() => {
+                  const mine = myStreamingLabels(movie, myServices ?? []);
+                  if (mine.length > 0) {
+                    return (
+                      <span className="flex items-center gap-1 self-start rounded-full bg-secondary px-3 py-1 text-xs font-bold text-success">
+                        <Check size={12} strokeWidth={3} /> On {mine.join(", ")}
+                      </span>
+                    );
+                  }
+                  const availability = movieAvailability(movie);
+                  return availability.kind !== "unknown" ? (
+                    <span className="self-start rounded-full bg-secondary px-3 py-1 text-xs font-bold text-primary">
+                      {availability.label}
+                    </span>
+                  ) : null;
+                })()}
 
-            {(() => {
-              const mine = myStreamingLabels(movie, myServices ?? []);
-              if (mine.length > 0) {
-                return (
-                  <span className="-mt-3 flex items-center gap-1 self-center rounded-full bg-secondary px-3 py-1 text-xs font-bold text-success">
-                    <Check size={12} strokeWidth={3} /> On {mine.join(", ")}
-                  </span>
-                );
-              }
-              const availability = movieAvailability(movie);
-              return availability.kind !== "unknown" ? (
-                <span className="-mt-3 self-center rounded-full bg-secondary px-3 py-1 text-xs font-bold text-primary">
-                  {availability.label}
-                </span>
-              ) : null;
-            })()}
+                {/* já visto = não faz mais sentido "quero muito ver" */}
+                {library && item?.status !== "completed" && (
+                  <MustWatchButton
+                    active={isMustWatch(item)}
+                    disabled={busy}
+                    failed={setMustWatch.isError}
+                    onClick={toggleMustWatch}
+                  />
+                )}
+              </DetailHeader>
 
-            {/* já visto = não faz mais sentido "quero muito ver" */}
-            {library && item?.status !== "completed" && (
-              <MustWatchButton
-                active={isMustWatch(item)}
-                disabled={busy}
-                failed={setMustWatch.isError}
-                onClick={toggleMustWatch}
-              />
-            )}
+              {/* actions: tocar de novo remove da lista */}
+              <div className="grid grid-cols-2 gap-3">
+                <ActionButton
+                  active={item?.status === "watchlist"}
+                  disabled={busy}
+                  onClick={() => toggle("watchlist")}
+                  icon={<Bookmark size={16} />}
+                  label="Want to Watch"
+                />
+                <ActionButton
+                  active={item?.status === "completed"}
+                  disabled={busy}
+                  onClick={() => toggle("completed")}
+                  icon={<Check size={16} />}
+                  label="Watched"
+                />
+              </div>
 
-            {/* actions: tocar de novo remove da lista */}
-            <div className="grid grid-cols-2 gap-3">
-              <ActionButton
-                active={item?.status === "watchlist"}
-                disabled={busy}
-                onClick={() => toggle("watchlist")}
-                icon={<Bookmark size={16} />}
-                label="Want to Watch"
-              />
-              <ActionButton
-                active={item?.status === "completed"}
-                disabled={busy}
-                onClick={() => toggle("completed")}
-                icon={<Check size={16} />}
-                label="Watched"
-              />
+              {item?.status === "completed" && (
+                <p className="text-center text-xs text-muted-foreground">
+                  Watched {fmtDateTime(item.updated_at)}
+                </p>
+              )}
             </div>
-
-            {item?.status === "completed" && (
-              <p className="-mt-3 text-center text-xs text-muted-foreground">
-                Watched {fmtDateTime(item.updated_at)}
-              </p>
-            )}
 
             {movie.overview && (
               <section>

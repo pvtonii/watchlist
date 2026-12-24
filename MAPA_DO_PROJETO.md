@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.27.0 (2026-12-23) — definida em `lib/config.ts`
+**Versão atual:** v1.27.1 (2026-12-23) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -49,7 +49,7 @@
 | Chaves e envio dos avisos (server) | `lib/push.ts` |
 | Barra de progresso | `components/progress-bar.tsx` |
 | Botão "Update App" anti-cache | `components/refresh-button.tsx` |
-| Header de detalhe (pôster + infos) | `components/detail-header.tsx` |
+| Header de detalhe (pôster + infos + selo e Must Watch ao lado; o título fica só na Topbar) | `components/detail-header.tsx` |
 | Fileira de elenco | `components/cast-row.tsx` |
 | Formatação de datas / labels SxEy | `lib/format.ts` |
 | Env vars (modelo) | `.env.example` → copiar p/ `.env.local` |

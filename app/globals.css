@@ -192,18 +192,18 @@
 .must-watch-btn {
   display: flex;
   width: 100%;
-  height: 54px;
+  height: 44px;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border: 2px solid transparent;
-  border-radius: 16px;
+  border-radius: 12px;
   /* fundo escuro + borda em degradê */
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
     linear-gradient(100deg, var(--hot-1), var(--hot-2)) border-box;
   color: var(--text);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   transition: transform 0.15s ease;
 }

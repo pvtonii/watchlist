@@ -23,7 +23,7 @@ export default function MustWatchButton({
         data-active={active}
         className="must-watch-btn"
       >
-        <Flame size={20} className="must-watch-flame" aria-hidden />
+        <Flame size={18} className="must-watch-flame" aria-hidden />
         Must Watch
       </button>
       {failed && (

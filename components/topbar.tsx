@@ -34,7 +34,9 @@ export default function Topbar({
         className={
           brand
             ? "text-xl font-extrabold tracking-tight text-primary"
-            : "truncate text-lg font-bold"
+            : back
+              ? "line-clamp-3 min-w-0 text-lg leading-tight font-bold"
+              : "truncate text-lg font-bold"
         }
       >
         {title}

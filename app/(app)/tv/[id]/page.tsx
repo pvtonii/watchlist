@@ -177,50 +177,52 @@ export default function TvPage({
 
         {show && (
           <>
-            <DetailHeader
-              title={show.name}
-              posterPath={show.poster_path}
-              lines={[
-                [
-                  show.first_air_date?.slice(0, 4),
-                  show.status,
-                  `${show.number_of_seasons} season${show.number_of_seasons === 1 ? "" : "s"}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-                show.genres.map((g) => g.name).join(", "),
-              ]}
-            />
+            <div className="flex flex-col gap-3">
+              <DetailHeader
+                title={show.name}
+                posterPath={show.poster_path}
+                lines={[
+                  [
+                    show.first_air_date?.slice(0, 4),
+                    show.status,
+                    `${show.number_of_seasons} season${show.number_of_seasons === 1 ? "" : "s"}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                  show.genres.map((g) => g.name).join(", "),
+                ]}
+              >
+                {library && watched && item?.status !== "completed" && (
+                  <MustWatchButton
+                    active={isMustWatch(item)}
+                    disabled={busy}
+                    failed={setMustWatch.isError}
+                    onClick={toggleMustWatch}
+                  />
+                )}
+              </DetailHeader>
 
-            {library && watched && item?.status !== "completed" && (
-              <MustWatchButton
-                active={isMustWatch(item)}
-                disabled={busy}
-                failed={setMustWatch.isError}
-                onClick={toggleMustWatch}
-              />
-            )}
-
-            {/* status chips — tocar de novo remove da lista. "Watching" é automático. */}
-            <div
-              className={`grid gap-2 ${
-                manualStatuses.length === 3 ? "grid-cols-3" : "grid-cols-2"
-              }`}
-            >
-              {manualStatuses.map((status) => (
-                <button
-                  key={status}
-                  disabled={busy}
-                  onClick={() => handleStatusClick(status)}
-                  className={`h-10 rounded-xl text-sm font-bold transition-colors disabled:opacity-60 ${
-                    item?.status === status
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary"
-                  }`}
-                >
-                  {STATUS_LABELS[status]}
-                </button>
-              ))}
+              {/* status chips — tocar de novo remove da lista. "Watching" é automático. */}
+              <div
+                className={`grid gap-2 ${
+                  manualStatuses.length === 3 ? "grid-cols-3" : "grid-cols-2"
+                }`}
+              >
+                {manualStatuses.map((status) => (
+                  <button
+                    key={status}
+                    disabled={busy}
+                    onClick={() => handleStatusClick(status)}
+                    className={`h-10 rounded-xl text-sm font-bold transition-colors disabled:opacity-60 ${
+                      item?.status === status
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-secondary"
+                    }`}
+                  >
+                    {STATUS_LABELS[status]}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* progresso geral */}
