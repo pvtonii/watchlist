@@ -482,8 +482,11 @@ export default function LibraryPage() {
             const availability = movieDetails
               ? movieAvailability(movieDetails)
               : null;
-            const showAvailability =
-              availability !== null && availability.kind !== "unknown";
+            // Movies: streaming, theaters or release date. TV: streaming only.
+            const whereLabel =
+              availability && availability.kind !== "unknown"
+                ? availability.label
+                : details?.streaming?.join(", ");
             const mustWatch = isMustWatch(item);
 
             return (
@@ -512,7 +515,7 @@ export default function LibraryPage() {
                   <p className="text-xs text-muted-foreground">
                     {[genre, dateLabel].filter(Boolean).join(" · ")}
                   </p>
-                  {(mustWatch || showAvailability) && (
+                  {(mustWatch || whereLabel) && (
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {mustWatch && (
                         <span className="must-watch-tab inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold">
@@ -520,9 +523,9 @@ export default function LibraryPage() {
                           Must Watch
                         </span>
                       )}
-                      {showAvailability && (
+                      {whereLabel && (
                         <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-primary">
-                          {availability.label}
+                          {whereLabel}
                         </span>
                       )}
                     </div>

@@ -1,5 +1,7 @@
 /** Shapes of the TMDB data our API routes return (subset of the full API). */
 
+import { tvStreamingNames } from "./config";
+
 export type MediaType = "movie" | "tv";
 
 export interface TmdbListItem {
@@ -118,6 +120,8 @@ export interface TvDetails {
   /** Typical episode length(s) in minutes, per TMDB (often a single value). */
   episode_run_time: number[];
   credits?: { cast: CastMember[] };
+  /** Re-keyed from `"watch/providers"` by our API route (our region only). */
+  watch_providers?: WatchProvidersResponse;
 }
 
 /**
@@ -135,6 +139,8 @@ export interface TvSummary
   seasons: Pick<SeasonSummary, "season_number" | "episode_count">[];
   next_episode_to_air: EpisodeStub | null;
   last_episode_to_air: EpisodeStub | null;
+  /** Where it streams. Optional: copies saved before v1.31.0 don't have it. */
+  streaming?: string[];
 }
 
 function toEpisodeStub(ep: EpisodeStub | null): EpisodeStub | null {
@@ -164,6 +170,7 @@ export function toTvSummary(show: TvDetails): TvSummary {
     })),
     next_episode_to_air: toEpisodeStub(show.next_episode_to_air),
     last_episode_to_air: toEpisodeStub(show.last_episode_to_air),
+    streaming: tvStreamingNames(show),
   };
 }
 

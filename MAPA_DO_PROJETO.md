@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.30.0 (2026-12-24) — definida em `lib/config.ts`
+**Versão atual:** v1.31.0 (2026-12-24) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -61,7 +61,7 @@
 |---|---|
 | `GET /api/tmdb/search?q=` | busca multi (filmes + séries) |
 | `GET /api/tmdb/movie/[id]` | detalhes do filme + elenco + watch/providers + release_dates |
-| `GET /api/tmdb/tv/[id]` | detalhes da série + elenco + next_episode_to_air |
+| `GET /api/tmdb/tv/[id]` | detalhes da série + elenco + next_episode_to_air + watch/providers (só EUA) |
 | `GET /api/tmdb/tv/[id]/season/[n]` | episódios da temporada |
 | `GET /api/tmdb/recent?media=movie\|tv` | lançamentos dos últimos `RECENT_DAYS` (10) dias nos EUA, por popularidade: filmes no cinema; séries novas e temporadas novas em streaming |
 | `GET /api/tmdb/upcoming` | filmes por lançar nos próximos 120 dias (TMDB `/discover/movie`, popularidade → reordenado por data), usado em Home > Movies |
@@ -94,7 +94,7 @@
   outra assinatura não avisa. Na
   primeira checagem de um filme só anota onde ele já está, sem avisar. Mais de
   3 no mesmo dia viram um resumo. A rota é pública, mas só roda 1x por dia.
-- Selo verde na tela do filme: conta assinatura e grátis nos EUA, não aluguel
+- Selo verde na tela do filme ou da série: conta assinatura e grátis nos EUA, não aluguel
   ou compra; comparação por id da TMDB (`STREAMING_SERVICES` em `lib/config.ts`).
 - Série: só existem 3 botões manuais — Want to Watch / Completed / Stopped. `watching` é
   **derivado automaticamente**, nunca tocado direto (decidido em 2026-07-06):
@@ -204,6 +204,9 @@
   você estava, não sempre em TV Shows (useState puro reseta no remount que
   a navegação de volta causa). A tela de Busca (`app/(app)/search/page.tsx`)
   ganhou o mesmo tratamento pra `?q=`/`?media=`, pelo mesmo motivo.
+- Streaming de série (`tvStreamingNames` em `lib/config.ts`, 2026-12-24): até 2
+  serviços dos EUA em My List e na tela da série (assinatura; se não houver,
+  grátis/anúncios). Aluguel e compra não contam; sem dado, não mostra nada.
 - Disponibilidade de filme (`movieAvailability` em `lib/config.ts`, região
   fixa `AVAILABILITY_REGION = "US"`, decidido em 2026-07-09): heurística
   best-effort mostrada em My List (linha do filme) e na tela de detalhe —

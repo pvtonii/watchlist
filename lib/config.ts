@@ -4,11 +4,11 @@
  * A cada mudança: subir APP_VERSION (MAIOR.MENOR.CORREÇÃO) e APP_RELEASE_DATE
  * (data real da entrega). O footer lê daqui automaticamente.
  */
-import type { MovieDetails, TvSummary } from "./tmdb-types";
+import type { MovieDetails, TvDetails, TvSummary } from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.30.0";
+export const APP_VERSION = "1.31.0";
 export const APP_RELEASE_DATE = "2026-12-24";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
@@ -198,14 +198,14 @@ export const DEFAULT_STREAMING_SERVICES: StreamingServiceId[] = [
 ];
 
 /**
- * Your services that have this movie at no extra cost: subscription, free or
+ * Your services that have this movie or show at no extra cost: subscription, free or
  * with ads. Rent/buy never counts.
  */
 export function myStreamingLabels(
-  movie: MovieDetails,
+  title: Pick<MovieDetails, "watch_providers">,
   mine: readonly StreamingServiceId[]
 ): string[] {
-  const providers = movie.watch_providers?.results?.[AVAILABILITY_REGION];
+  const providers = title.watch_providers?.results?.[AVAILABILITY_REGION];
   const ids = new Set(
     [
       ...(providers?.flatrate ?? []),
@@ -216,6 +216,20 @@ export function myStreamingLabels(
   return STREAMING_SERVICES.filter(
     (s) => mine.includes(s.id) && s.providerIds.some((id) => ids.has(id))
   ).map((s) => s.label);
+}
+
+/**
+ * Up to 2 services where a show streams: subscription first, else free or
+ * with ads. Rent/buy doesn't count. Empty when TMDB lists nothing.
+ */
+export function tvStreamingNames(
+  show: Pick<TvDetails, "watch_providers">
+): string[] {
+  const providers = show.watch_providers?.results?.[AVAILABILITY_REGION];
+  const entries = providers?.flatrate?.length
+    ? providers.flatrate
+    : [...(providers?.free ?? []), ...(providers?.ads ?? [])];
+  return uniqueProviderNames(entries).slice(0, 2);
 }
 
 export type MovieAvailability =

@@ -2,7 +2,7 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, CalendarClock, Trash2 } from "lucide-react";
+import { Check, ChevronRight, CalendarClock, Trash2 } from "lucide-react";
 import Topbar from "@/components/topbar";
 import DetailHeader from "@/components/detail-header";
 import MustWatchButton from "@/components/must-watch-button";
@@ -22,6 +22,7 @@ import {
   useLibrary,
   useSetStatus,
   useSetMustWatch,
+  useStreamingServices,
   useRemoveFromLibrary,
   useTmdb,
   useWatchedEpisodes,
@@ -32,7 +33,9 @@ import { fmtDate } from "@/lib/format";
 import {
   STATUS_LABELS,
   isMustWatch,
+  myStreamingLabels,
   showProgressColor,
+  tvStreamingNames,
   type LibraryStatus,
 } from "@/lib/config";
 import { seasonEpisodeLabel } from "@/lib/format";
@@ -49,6 +52,7 @@ export default function TvPage({
   const { data: show, isLoading, error } = useTmdb<TvDetails>(`/tv/${id}`);
   const { data: library } = useLibrary();
   const { data: watched } = useWatchedEpisodes();
+  const { data: myServices } = useStreamingServices();
   const setStatus = useSetStatus();
   const setMustWatch = useSetMustWatch();
   const removeItem = useRemoveFromLibrary();
@@ -192,6 +196,23 @@ export default function TvPage({
                   show.genres.map((g) => g.name).join(", "),
                 ]}
               >
+                {(() => {
+                  const mine = myStreamingLabels(show, myServices ?? []);
+                  if (mine.length > 0) {
+                    return (
+                      <span className="flex items-center gap-1 self-start rounded-full bg-secondary px-3 py-1 text-xs font-bold text-success">
+                        <Check size={12} strokeWidth={3} /> On {mine.join(", ")}
+                      </span>
+                    );
+                  }
+                  const streaming = tvStreamingNames(show);
+                  return streaming.length > 0 ? (
+                    <span className="self-start rounded-full bg-secondary px-3 py-1 text-xs font-bold text-primary">
+                      {streaming.join(", ")}
+                    </span>
+                  ) : null;
+                })()}
+
                 {library && watched && item?.status !== "completed" && (
                   <MustWatchButton
                     active={isMustWatch(item)}
