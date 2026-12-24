@@ -1,8 +1,9 @@
 "use client";
 
-import { use, useMemo } from "react";
-import { CheckCircle2, Circle } from "lucide-react";
+import { use, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Check } from "lucide-react";
 import Topbar from "@/components/topbar";
+import ProgressBar from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -16,7 +17,7 @@ import {
   watchedDateByEpisode,
 } from "@/lib/hooks";
 import { fmtDate, fmtDateTime } from "@/lib/format";
-import { deriveTvLibraryStatus } from "@/lib/config";
+import { deriveTvLibraryStatus, type LibraryStatus } from "@/lib/config";
 import type { SeasonDetails, TvDetails } from "@/lib/tmdb-types";
 
 export default function SeasonPage({
@@ -34,9 +35,15 @@ export default function SeasonPage({
   const { data: show } = useTmdb<TvDetails>(`/tv/${id}`);
   const { data: watched } = useWatchedEpisodes();
   const { data: library } = useLibrary();
-  const toggleEpisode = useToggleEpisode();
-  const markSeason = useMarkSeason();
+  const saveScope = `episodes-${showId}-${seasonNumber}`;
+  const toggleEpisode = useToggleEpisode(saveScope);
+  const markSeason = useMarkSeason(saveScope);
   const setStatus = useSetStatus();
+  // Status being saved: `library` only catches up after the server answers.
+  const savingStatus = useRef<LibraryStatus | null>(null);
+  // Episodes marked just now → animation delay in ms. Keeps the animation to
+  // what you tapped; opening the screen shows everything still.
+  const [justMarked, setJustMarked] = useState<Map<number, number>>(new Map());
 
   const watchedSet = useMemo(
     () =>
@@ -73,19 +80,45 @@ export default function SeasonPage({
       (i) => i.tmdb_id === showId && i.media_type === "tv"
     );
     const nextStatus = deriveTvLibraryStatus(newShowWatchedCount, show);
-    if (inLibrary?.status === nextStatus) return;
+    if ((savingStatus.current ?? inLibrary?.status) === nextStatus) return;
 
-    setStatus.mutate({
-      tmdb_id: showId,
-      media_type: "tv",
-      status: nextStatus,
-      title: show.name,
-      poster_path: show.poster_path,
-      release_date: show.first_air_date || null,
+    savingStatus.current = nextStatus;
+    setStatus.mutate(
+      {
+        tmdb_id: showId,
+        media_type: "tv",
+        status: nextStatus,
+        title: show.name,
+        poster_path: show.poster_path,
+        release_date: show.first_air_date || null,
+      },
+      // Runs for the latest call only, once `library` is up to date again.
+      {
+        onSettled: () => {
+          savingStatus.current = null;
+        },
+      }
+    );
+  }
+
+  /** Several at once light up one after the other, in 0.4s at most. */
+  function animateMarks(episodeNumbers: number[]) {
+    const step = Math.min(45, 400 / episodeNumbers.length);
+    setJustMarked((prev) => {
+      const next = new Map(prev);
+      episodeNumbers.forEach((n, i) => next.set(n, Math.round(i * step)));
+      return next;
     });
   }
 
+  /** Any new tap is a retry: drop the old "couldn't save" message. */
+  function clearSaveError() {
+    if (toggleEpisode.isError) toggleEpisode.reset();
+    if (markSeason.isError) markSeason.reset();
+  }
+
   function handleToggle(episodeNumber: number) {
+    clearSaveError();
     const watchedNow = watchedSet.has(episodeNumber);
     const newWatched = !watchedNow;
 
@@ -95,6 +128,7 @@ export default function SeasonPage({
       const toMark = episodes
         .map((e) => e.episode_number)
         .filter((n) => n <= episodeNumber && !watchedSet.has(n));
+      animateMarks(toMark);
       if (toMark.length > 1) {
         markSeason.mutate({
           tmdb_show_id: showId,
@@ -117,7 +151,13 @@ export default function SeasonPage({
   }
 
   function handleMarkAll() {
+    clearSaveError();
     const newSeasonCount = allWatched ? 0 : episodes.length;
+    if (!allWatched) {
+      animateMarks(
+        episodes.map((e) => e.episode_number).filter((n) => !watchedSet.has(n))
+      );
+    }
     markSeason.mutate({
       tmdb_show_id: showId,
       season_number: seasonNumber,
@@ -145,7 +185,7 @@ export default function SeasonPage({
               <Button
                 size="sm"
                 variant={allWatched ? "secondary" : "default"}
-                disabled={markSeason.isPending}
+                disabled={!watched}
                 onClick={handleMarkAll}
                 className="font-bold"
               >
@@ -153,29 +193,39 @@ export default function SeasonPage({
               </Button>
             </div>
 
+            <ProgressBar value={watchedSet.size} max={episodes.length} />
+
+            {(toggleEpisode.isError || markSeason.isError) && (
+              <p role="alert" className="text-sm text-destructive">
+                Couldn&apos;t save. Check your connection and try again.
+              </p>
+            )}
+
             <div className="flex flex-col gap-1.5">
               {episodes.map((ep) => {
                 const isWatched = watchedSet.has(ep.episode_number);
+                const delay = justMarked.get(ep.episode_number);
                 const unaired = !ep.air_date || ep.air_date > today;
                 return (
                   <div
                     key={ep.id}
-                    className={`flex items-center gap-3 rounded-xl bg-card p-3 ${
+                    data-just-marked={isWatched && delay !== undefined}
+                    style={{ "--mark-delay": `${delay ?? 0}ms` } as CSSProperties}
+                    className={`episode-row flex items-center gap-3 rounded-xl bg-card p-3 ${
                       unaired ? "opacity-55" : ""
                     }`}
                   >
                     <button
                       onClick={() => handleToggle(ep.episode_number)}
-                      disabled={toggleEpisode.isPending || markSeason.isPending}
-                      aria-label={
-                        isWatched ? "Mark as unwatched" : "Mark as watched"
-                      }
-                      className="shrink-0"
+                      disabled={!watched}
+                      aria-label={`Episode ${ep.episode_number} watched`}
+                      aria-pressed={isWatched}
+                      className="episode-check"
                     >
-                      {isWatched ? (
-                        <CheckCircle2 size={26} className="text-primary" />
-                      ) : (
-                        <Circle size={26} className="text-muted-foreground" />
+                      {isWatched && (
+                        <span className="episode-check-fill">
+                          <Check size={16} strokeWidth={3.5} aria-hidden />
+                        </span>
                       )}
                     </button>
                     <div className="min-w-0 flex-1">

@@ -130,6 +130,10 @@ export interface SetStatusInput {
 export function useSetStatus() {
   const queryClient = useQueryClient();
   return useMutation({
+    // One at a time, so quick taps can't land out of order.
+    scope: { id: "library-status" },
+    // Offline: fail now, like the episodes, instead of saving later alone.
+    networkMode: "always",
     mutationFn: async (input: SetStatusInput) => {
       const supabase = getSupabase();
       const { data: userData, error: userError } =
@@ -254,9 +258,83 @@ export function useWatchedEpisodes() {
   });
 }
 
-export function useToggleEpisode() {
+const WATCHED_KEY = ["watched-episodes"];
+
+interface EpisodesInput {
+  tmdb_show_id: number;
+  season_number: number;
+  episode_numbers: number[];
+  watched: boolean;
+}
+
+/**
+ * Shared by both episode mutations: the check shows up on tap, before the
+ * server answers. If saving fails, only that change is undone, so other taps
+ * still being saved stay as they are.
+ */
+function useOptimisticEpisodes() {
   const queryClient = useQueryClient();
+  const update = (fn: (rows: WatchedEpisode[]) => WatchedEpisode[]) =>
+    queryClient.setQueryData<WatchedEpisode[]>(
+      WATCHED_KEY,
+      (rows) => rows && fn(rows)
+    );
+
+  return {
+    async apply(input: EpisodesInput) {
+      // A refetch already on its way would bring back the old state.
+      await queryClient.cancelQueries({ queryKey: WATCHED_KEY });
+      const numbers = new Set(input.episode_numbers);
+      const matches = (r: WatchedEpisode) =>
+        r.tmdb_show_id === input.tmdb_show_id &&
+        r.season_number === input.season_number &&
+        numbers.has(r.episode_number);
+      const before = (
+        queryClient.getQueryData<WatchedEpisode[]>(WATCHED_KEY) ?? []
+      ).filter(matches);
+
+      if (input.watched) {
+        const already = new Set(before.map((r) => r.episode_number));
+        const watched_at = new Date().toISOString();
+        update((rows) => [
+          ...rows,
+          ...input.episode_numbers
+            .filter((n) => !already.has(n))
+            .map((episode_number) => ({
+              tmdb_show_id: input.tmdb_show_id,
+              season_number: input.season_number,
+              episode_number,
+              watched_at,
+            })),
+        ]);
+      } else {
+        update((rows) => rows.filter((r) => !matches(r)));
+      }
+      return {
+        undo: () => update((rows) => [...rows.filter((r) => !matches(r)), ...before]),
+      };
+    },
+    /**
+     * Only the last pending save refetches, so quick taps don't flicker.
+     * Not awaited: offline the refetch waits for the connection, and would
+     * hold back the error message and the next saves.
+     */
+    settle() {
+      if (queryClient.isMutating({ mutationKey: WATCHED_KEY }) <= 1) {
+        void queryClient.invalidateQueries({ queryKey: WATCHED_KEY });
+      }
+    },
+  };
+}
+
+/** `scopeId`: saves sharing it go one at a time, in the order you tapped. */
+export function useToggleEpisode(scopeId?: string) {
+  const optimistic = useOptimisticEpisodes();
   return useMutation({
+    mutationKey: WATCHED_KEY,
+    scope: scopeId ? { id: scopeId } : undefined,
+    // Offline: fail right away and undo, instead of looking saved.
+    networkMode: "always",
     mutationFn: async (input: {
       tmdb_show_id: number;
       season_number: number;
@@ -291,21 +369,21 @@ export function useToggleEpisode() {
         if (error) throw error;
       }
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["watched-episodes"] }),
+    onMutate: (input) => optimistic.apply({ ...input, episode_numbers: [input.episode_number] }),
+    onError: (_error, _input, context) => context?.undo(),
+    onSettled: () => optimistic.settle(),
   });
 }
 
 /** Mark/unmark a whole season at once. */
-export function useMarkSeason() {
-  const queryClient = useQueryClient();
+export function useMarkSeason(scopeId?: string) {
+  const optimistic = useOptimisticEpisodes();
   return useMutation({
-    mutationFn: async (input: {
-      tmdb_show_id: number;
-      season_number: number;
-      episode_numbers: number[];
-      watched: boolean;
-    }) => {
+    mutationKey: WATCHED_KEY,
+    scope: scopeId ? { id: scopeId } : undefined,
+    // Offline: fail right away and undo, instead of looking saved.
+    networkMode: "always",
+    mutationFn: async (input: EpisodesInput) => {
       const supabase = getSupabase();
       if (input.watched) {
         const { data: userData, error: userError } =
@@ -331,8 +409,9 @@ export function useMarkSeason() {
         if (error) throw error;
       }
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["watched-episodes"] }),
+    onMutate: (input) => optimistic.apply(input),
+    onError: (_error, _input, context) => context?.undo(),
+    onSettled: () => optimistic.settle(),
   });
 }
 

@@ -8,7 +8,7 @@ import type { MovieDetails, TvDetails, TvSummary } from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.31.0";
+export const APP_VERSION = "1.32.0";
 export const APP_RELEASE_DATE = "2026-12-24";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */

@@ -246,6 +246,80 @@
   }
 }
 
+/* Marcar episódio: o círculo enche com um "pop", solta um anel e a linha
+   acende. Só anima o que acabou de ser tocado (data-just-marked). */
+.episode-check {
+  position: relative;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--text-dim);
+  border-radius: 999px;
+  transition: transform 0.12s ease;
+}
+/* área de toque de 46px sem mexer no layout */
+.episode-check::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+.episode-check:active {
+  transform: scale(0.82);
+}
+.episode-check-fill {
+  position: absolute;
+  inset: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.episode-row[data-just-marked="true"] {
+  animation: episode-glow 0.7s ease-out var(--mark-delay) backwards;
+}
+.episode-row[data-just-marked="true"] .episode-check-fill {
+  animation: episode-pop 0.42s cubic-bezier(0.3, 1.6, 0.5, 1) var(--mark-delay)
+    backwards;
+}
+.episode-row[data-just-marked="true"] .episode-check-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--brand);
+  border-radius: 999px;
+  opacity: 0;
+  animation: episode-ring 0.55s ease-out var(--mark-delay);
+}
+@keyframes episode-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes episode-ring {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+@keyframes episode-glow {
+  30% {
+    background-color: color-mix(in srgb, var(--brand) 20%, var(--surface));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .episode-row,
+  .episode-row *,
+  .episode-row *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 @keyframes load-wave {
   from {
     transform: scale(0.85);

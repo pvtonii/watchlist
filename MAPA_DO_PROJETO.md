@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.31.0 (2026-12-24) — definida em `lib/config.ts`
+**Versão atual:** v1.32.0 (2026-12-24) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -104,6 +104,9 @@
     `deriveTvLibraryStatus`/`releasedEpisodeCount` em `lib/config.ts`) → status vira
     `completed`, mesmo que a série ainda esteja no ar (decidido em 2026-07-06: "em dia"
     conta como completed até sair um episódio novo).
+  - A marcação aparece na hora e salva em segundo plano (`useOptimisticEpisodes`
+    em `lib/hooks.ts`, 2026-12-24); se falhar, desfaz e avisa. Animação em
+    `app/globals.css` (`.episode-check`).
   - Desmarca 1 episódio de uma série `completed` → volta pra `watching` sozinho.
   - **Sem reconciliação em background** (tentamos um hook rodando 1x por load do app
     pra pegar séries que ganharam episódio novo enquanto `completed` — quebrou o app

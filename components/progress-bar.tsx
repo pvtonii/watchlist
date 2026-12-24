@@ -17,7 +17,7 @@ export default function ProgressBar({
       className={`h-1.5 w-full overflow-hidden ${flush ? "bg-black/40" : "rounded-full bg-secondary"}`}
     >
       <div
-        className={`h-full transition-[width] ${flush ? "" : "rounded-full"} ${color ? "" : "bg-primary"}`}
+        className={`h-full transition-[width] duration-500 ease-out ${flush ? "" : "rounded-full"} ${color ? "" : "bg-primary"}`}
         style={{ width: `${pct}%`, backgroundColor: color }}
       />
     </div>
