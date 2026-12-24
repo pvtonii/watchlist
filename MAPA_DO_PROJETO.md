@@ -156,7 +156,8 @@
 - Home (decidido em 2026-07-10, substitui a versão de 3 abas de 2026-07-09):
   2 abas em pílula — **TV Shows** (Up Next + Haven't Seen in a While +
   Upcoming Episodes, essa última em formato lista/linha, não em grade) e
-  **Movies** (Want to Watch + Upcoming Movies). Cards de TV (`ShowProgressCard`)
+  **Movies** (Upcoming Movies + Want to Watch). Upcoming Movies fica no topo,
+  recolhida por padrão, igual a Upcoming Episodes (2026-12-23). Cards de TV (`ShowProgressCard`)
   e de filme (`PosterCard`) usam o mesmo tamanho fluido, em grade
   `grid-cols-4` (`POSTER_GRID` em `app/(app)/page.tsx`) — sem mais
   carrossel horizontal nessas seções.

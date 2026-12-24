@@ -79,6 +79,7 @@ export default function HomePage() {
   const searchParams = useSearchParams();
   const [tab, setTabState] = useState<HomeTab>(() => readTab(searchParams));
   const [upcomingEpisodesOpen, setUpcomingEpisodesOpen] = useState(false);
+  const [upcomingMoviesOpen, setUpcomingMoviesOpen] = useState(false);
 
   function setTab(next: HomeTab) {
     setTabState(next);
@@ -390,6 +391,52 @@ export default function HomePage() {
 
         {tab === "movie" && (
           <>
+            {/* -------- Upcoming releases: TMDB feed + your own Want to Watch -------- */}
+            <section>
+              <button
+                onClick={() => setUpcomingMoviesOpen((open) => !open)}
+                className="flex w-full items-center justify-between"
+                aria-expanded={upcomingMoviesOpen}
+              >
+                <h2 className="text-base font-bold">Upcoming Movies</h2>
+                <ChevronDown
+                  size={18}
+                  className={`text-muted-foreground transition-transform ${
+                    upcomingMoviesOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {upcomingMoviesOpen && (
+                <div className="mt-3">
+                  {upcomingFeedLoading ? (
+                    <div className={POSTER_GRID}>
+                      {Array.from({ length: 8 }).map((_, i) => (
+                        <Skeleton key={i} className="aspect-[2/3] w-full rounded-lg" />
+                      ))}
+                    </div>
+                  ) : combinedUpcomingMovies.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No upcoming releases right now.
+                    </p>
+                  ) : (
+                    <div className={POSTER_GRID}>
+                      {combinedUpcomingMovies.map((m) => (
+                        <PosterCard
+                          key={m.id}
+                          id={m.id}
+                          mediaType="movie"
+                          title={m.title}
+                          posterPath={m.posterPath}
+                          sub={fmtDate(m.releaseDate)}
+                          inLibrary={movieIdsInLibrary.has(m.id)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
             {/* -------- Movies you've marked Want to Watch -------- */}
             <section>
               <h2 className="mb-3 text-base font-bold">Want to Watch</h2>
@@ -414,36 +461,6 @@ export default function HomePage() {
                       posterPath={item.poster_path}
                       sub={fmtDate(item.release_date)}
                       freeLabel={freeProvidersByMovieId.get(item.tmdb_id)}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* -------- Upcoming releases: TMDB feed + your own Want to Watch -------- */}
-            <section>
-              <h2 className="mb-3 text-base font-bold">Upcoming Movies</h2>
-              {upcomingFeedLoading ? (
-                <div className={POSTER_GRID}>
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <Skeleton key={i} className="aspect-[2/3] w-full rounded-lg" />
-                  ))}
-                </div>
-              ) : combinedUpcomingMovies.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No upcoming releases right now.
-                </p>
-              ) : (
-                <div className={POSTER_GRID}>
-                  {combinedUpcomingMovies.map((m) => (
-                    <PosterCard
-                      key={m.id}
-                      id={m.id}
-                      mediaType="movie"
-                      title={m.title}
-                      posterPath={m.posterPath}
-                      sub={fmtDate(m.releaseDate)}
-                      inLibrary={movieIdsInLibrary.has(m.id)}
                     />
                   ))}
                 </div>
