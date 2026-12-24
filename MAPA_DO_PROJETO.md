@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.26.0 (2026-12-23) — definida em `lib/config.ts`
+**Versão atual:** v1.27.0 (2026-12-23) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -19,6 +19,7 @@
 | Tela de loading (splash de marca, cold start + `app/(app)/loading.tsx`) | `components/app-splash.tsx` |
 | Indicador de carregamento ao lado de WatchList na abertura e na Home | `components/load-indicator.tsx` |
 | **Tela Busca** | `app/(app)/search/page.tsx` |
+| Listas recolhidas de lançamentos recentes (Busca) | `components/recent-releases.tsx` |
 | **Tela My List** (filtro Progress + sort, estilo TV Time) | `app/(app)/library/page.tsx` |
 | **Tela Profile** (stats, sign out, botão Atualizar, footer versão) | `app/(app)/profile/page.tsx` |
 | **Detalhe de filme** (sinopse, elenco, Want to Watch/Watched) | `app/(app)/movie/[id]/page.tsx` |
@@ -61,6 +62,7 @@
 | `GET /api/tmdb/movie/[id]` | detalhes do filme + elenco + watch/providers + release_dates |
 | `GET /api/tmdb/tv/[id]` | detalhes da série + elenco + next_episode_to_air |
 | `GET /api/tmdb/tv/[id]/season/[n]` | episódios da temporada |
+| `GET /api/tmdb/recent?media=movie\|tv` | lançamentos dos últimos `RECENT_DAYS` (10) dias nos EUA, por popularidade: filmes no cinema; séries novas e temporadas novas em streaming |
 | `GET /api/tmdb/upcoming` | filmes por lançar nos próximos 120 dias (TMDB `/discover/movie`, popularidade → reordenado por data), usado em Home > Movies |
 
 ## Banco (Supabase)

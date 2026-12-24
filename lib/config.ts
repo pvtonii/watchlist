@@ -8,7 +8,7 @@ import type { MovieDetails, TvSummary } from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.26.1";
+export const APP_VERSION = "1.27.0";
 export const APP_RELEASE_DATE = "2026-12-23";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
@@ -119,6 +119,9 @@ export function showProgressColor(
  * watch-provider and release-dates data is region-specific).
  */
 export const AVAILABILITY_REGION = "US";
+
+/** Search > New TV Shows / New Movies: how far back "new" goes. */
+export const RECENT_DAYS = 10;
 
 /** ~how long after a theatrical release we still call it "Theaters". */
 const THEATERS_WINDOW_MS = 60 * 24 * 60 * 60 * 1000;

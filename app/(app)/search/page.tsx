@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SearchX, X } from "lucide-react";
 import Topbar from "@/components/topbar";
+import RecentReleases from "@/components/recent-releases";
 import PosterCard from "@/components/poster-card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLibrary, useTmdb } from "@/lib/hooks";
-import type { TmdbSearchResponse } from "@/lib/tmdb-types";
+import type { MediaType, TmdbSearchResponse } from "@/lib/tmdb-types";
 import { itemTitle, itemYear } from "@/lib/tmdb-types";
 
 const MEDIA_FILTERS = ["all", "tv", "movie"] as const;
@@ -39,6 +40,12 @@ export default function SearchPage() {
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>(() =>
     readMediaFilter(searchParams)
   );
+  // Which "new" lists are open (closed by default).
+  const [openNew, setOpenNew] = useState<MediaType[]>(() =>
+    (["tv", "movie"] as const).filter((m) =>
+      searchParams.get("new")?.split(",").includes(m)
+    )
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   // debounce: só busca 400ms depois de parar de digitar
@@ -51,9 +58,10 @@ export default function SearchPage() {
     const params = new URLSearchParams();
     if (query) params.set("q", query);
     if (mediaFilter !== "all") params.set("media", mediaFilter);
+    if (openNew.length > 0) params.set("new", openNew.join(","));
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [query, mediaFilter, pathname, router]);
+  }, [query, mediaFilter, openNew, pathname, router]);
 
   // Dismiss the keyboard on scroll — with it open, iOS resizes the visual
   // viewport mid-scroll and the fixed bottom nav visibly drifts/follows.
@@ -80,6 +88,12 @@ export default function SearchPage() {
       ? results
       : results.filter((r) => r.media_type === mediaFilter);
   }, [data, mediaFilter]);
+
+  function toggleNew(media: MediaType) {
+    setOpenNew((open) =>
+      open.includes(media) ? open.filter((m) => m !== media) : [...open, media]
+    );
+  }
 
   function clearSearch() {
     setText("");
@@ -127,6 +141,22 @@ export default function SearchPage() {
             </button>
           ))}
         </div>
+
+        {text.trim() === "" && (
+          <div className="flex flex-col gap-5">
+            {(["tv", "movie"] as const)
+              .filter((m) => mediaFilter === "all" || mediaFilter === m)
+              .map((m) => (
+                <RecentReleases
+                  key={m}
+                  mediaType={m}
+                  open={openNew.includes(m)}
+                  onToggle={() => toggleNew(m)}
+                  libraryKeys={libraryKeys}
+                />
+              ))}
+          </div>
+        )}
 
         {error && (
           <p className="text-sm text-destructive">{(error as Error).message}</p>

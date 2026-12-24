@@ -13,6 +13,7 @@ export interface TmdbListItem {
   release_date?: string; // movies
   first_air_date?: string; // tv
   vote_average?: number;
+  popularity?: number;
 }
 
 export interface TmdbSearchResponse {
@@ -22,6 +23,17 @@ export interface TmdbSearchResponse {
 /** Home > Movies: upcoming theatrical/streaming releases from TMDB. */
 export interface UpcomingMoviesResponse {
   movies: TmdbListItem[];
+}
+
+/** Search > New: something that came out in the last few days. */
+export interface RecentRelease extends TmdbListItem {
+  released_on: string;
+  /** TV only: the season that premiered (1 = brand-new series). */
+  season_number?: number;
+}
+
+export interface RecentReleasesResponse {
+  items: RecentRelease[];
 }
 
 export interface CastMember {
