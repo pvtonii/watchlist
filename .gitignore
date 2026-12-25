@@ -45,3 +45,10 @@ next-env.d.ts
 
 # personal TV Time export data / generated reports (repo is public)
 /scripts/tvtime-import/data/*.json
+
+# local-only files kept in the project root (repo is public)
+/tv time export/
+/.claude/
+/Melhores Práticas*.md
+/TEMPLATE_NOVO_APP.md
+/supabase/.temp/
