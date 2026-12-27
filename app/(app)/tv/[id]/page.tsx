@@ -8,6 +8,7 @@ import DetailHeader from "@/components/detail-header";
 import MustWatchButton from "@/components/must-watch-button";
 import CastRow from "@/components/cast-row";
 import ProgressBar from "@/components/progress-bar";
+import AirStatus from "@/components/air-status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -186,13 +187,16 @@ export default function TvPage({
                 title={show.name}
                 posterPath={show.poster_path}
                 lines={[
-                  [
-                    show.first_air_date?.slice(0, 4),
-                    show.status,
-                    `${show.number_of_seasons} season${show.number_of_seasons === 1 ? "" : "s"}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · "),
+                  <>
+                    {show.first_air_date && `${show.first_air_date.slice(0, 4)} · `}
+                    {show.status && (
+                      <>
+                        <AirStatus status={show.status} />
+                        {" · "}
+                      </>
+                    )}
+                    {`${show.number_of_seasons} season${show.number_of_seasons === 1 ? "" : "s"}`}
+                  </>,
                   show.genres.map((g) => g.name).join(", "),
                 ]}
               >

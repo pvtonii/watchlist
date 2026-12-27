@@ -14,7 +14,7 @@ export default function DetailHeader({
 }: {
   title: string;
   posterPath: string | null;
-  lines: string[];
+  lines: React.ReactNode[];
   /** Badge and main action, shown beside the poster. */
   children?: React.ReactNode;
 }) {

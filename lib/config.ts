@@ -8,8 +8,8 @@ import type { MovieDetails, TvDetails, TvSummary } from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.32.0";
-export const APP_RELEASE_DATE = "2026-12-24";
+export const APP_VERSION = "1.33.0";
+export const APP_RELEASE_DATE = "2026-12-27";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
 export const THEME_COLOR = "#0c111b";
@@ -61,6 +61,16 @@ export const SHOW_PROGRESS_COLORS = {
 
 /** TMDB `TvDetails.status` values that mean the show won't get new episodes. */
 export const ENDED_TV_STATUSES = ["Ended", "Canceled"];
+
+/**
+ * Text color for a show's air status, matching its progress bar. The purple
+ * is lighter than the bar's so small text stays readable on dark cards.
+ */
+export function airStatusColor(tvStatus: string): string {
+  return ENDED_TV_STATUSES.includes(tvStatus)
+    ? "#BB5CFF"
+    : SHOW_PROGRESS_COLORS.continuing;
+}
 
 /** Regular (non-specials) episode total for a show. */
 export function regularEpisodeTotal(show: TvSummary): number {

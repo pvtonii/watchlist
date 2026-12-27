@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Film, Clapperboard, Flame, SearchX, X } from "lucide-react";
 import Topbar from "@/components/topbar";
 import ProgressBar from "@/components/progress-bar";
+import AirStatus from "@/components/air-status";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -546,6 +547,12 @@ export default function LibraryPage() {
                       </div>
                       <p className="mt-1 text-[11px] text-muted-foreground">
                         {Math.min(seen, total)}/{total} episodes
+                        {details?.status && (
+                          <>
+                            {" · "}
+                            <AirStatus status={details.status} />
+                          </>
+                        )}
                       </p>
                     </>
                   )}
