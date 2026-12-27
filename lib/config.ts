@@ -8,7 +8,7 @@ import type { MovieDetails, TvDetails, TvSummary } from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.33.0";
+export const APP_VERSION = "1.33.1";
 export const APP_RELEASE_DATE = "2026-12-27";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
@@ -65,8 +65,10 @@ export const ENDED_TV_STATUSES = ["Ended", "Canceled"];
 /**
  * Text color for a show's air status, matching its progress bar. The purple
  * is lighter than the bar's so small text stays readable on dark cards.
+ * Canceled gets its own soft red, though its bar is purple like Ended.
  */
 export function airStatusColor(tvStatus: string): string {
+  if (tvStatus === "Canceled") return "#F87171";
   return ENDED_TV_STATUSES.includes(tvStatus)
     ? "#BB5CFF"
     : SHOW_PROGRESS_COLORS.continuing;

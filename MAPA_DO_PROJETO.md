@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.33.0 (2026-12-27) — definida em `lib/config.ts`
+**Versão atual:** v1.33.1 (2026-12-27) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -49,7 +49,7 @@
 | Quando um filme vira aviso, e o texto dele | `lib/streaming-alerts.ts` |
 | Chaves e envio dos avisos (server) | `lib/push.ts` |
 | Barra de progresso | `components/progress-bar.tsx` |
-| Texto colorido da situação da série (Returning Series/Ended) | `components/air-status.tsx` |
+| Texto colorido da situação da série (Returning Series/Ended/Canceled) | `components/air-status.tsx` |
 | Botão "Update App" anti-cache | `components/refresh-button.tsx` |
 | Header de detalhe (pôster + infos + selo e Must Watch ao lado; o título fica só na Topbar) | `components/detail-header.tsx` |
 | Fileira de elenco | `components/cast-row.tsx` |
@@ -129,7 +129,8 @@
   (ver `showProgressColor` em `lib/config.ts`).
 - Texto da situação da série (My List e tela da série, 2026-12-27): mesmo verde
   da barra = continua, roxo `#BB5CFF` (mais claro que o da barra, pra dar
-  leitura) = Ended/Canceled (`airStatusColor` em `lib/config.ts`). Serve de
+  leitura) = Ended, vermelho claro `#F87171` = Canceled (a barra de Canceled
+  continua roxa) (`airStatusColor` em `lib/config.ts`). Serve de
   legenda pras cores da barra.
 - Home > Up Next: só mostra séries assistidas nos últimos 30 dias
   (`STALE_AFTER_MS` em `app/(app)/page.tsx`); as assistidas antes disso caem
