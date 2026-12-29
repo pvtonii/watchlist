@@ -1,9 +1,9 @@
 import { Bookmark, Check, Pause, Play } from "lucide-react";
 import { STATUS_LABELS, type LibraryStatus } from "@/lib/config";
 
-/** Solid yellow = done; dark circle = still open (or stopped, in gray). */
+/** Yellow circle = Want to Watch or done; dark circle = Watching or Stopped. */
 const STYLES = {
-  watchlist: { Icon: Bookmark, className: "bg-background/90 text-primary" },
+  watchlist: { Icon: Bookmark, className: "bg-primary text-primary-foreground" },
   watching: { Icon: Play, className: "bg-background/90 text-primary" },
   completed: { Icon: Check, className: "bg-primary text-primary-foreground" },
   dropped: { Icon: Pause, className: "bg-background/90 text-muted-foreground" },
