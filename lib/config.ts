@@ -4,11 +4,16 @@
  * A cada mudança: subir APP_VERSION (MAIOR.MENOR.CORREÇÃO) e APP_RELEASE_DATE
  * (data real da entrega). O footer lê daqui automaticamente.
  */
-import type { MovieDetails, TvDetails, TvSummary } from "./tmdb-types";
+import type {
+  MovieCollection,
+  MovieDetails,
+  TvDetails,
+  TvSummary,
+} from "./tmdb-types";
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.33.2";
+export const APP_VERSION = "1.34.0";
 export const APP_RELEASE_DATE = "2026-12-28";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
@@ -131,6 +136,19 @@ export function showProgressColor(
  * watch-provider and release-dates data is region-specific).
  */
 export const AVAILABILITY_REGION = "US";
+
+/** How many movies one /api/tmdb/collection-parts request may ask about. */
+export const COLLECTION_PARTS_BATCH = 20;
+
+/** Movie's number in its collection; null when it's the only one there. */
+export function collectionPart(
+  collection: MovieCollection | null | undefined,
+  movieId: number
+): number | null {
+  if (!collection || collection.parts.length < 2) return null;
+  const index = collection.parts.findIndex((p) => p.id === movieId);
+  return index === -1 ? null : index + 1;
+}
 
 /** Search > New TV Shows / New Movies: how far back "new" goes. */
 export const RECENT_DAYS = 10;

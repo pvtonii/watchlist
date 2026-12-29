@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { MovieCollection } from "./tmdb-types";
 
 /**
  * Server-side TMDB client. The API key never reaches the browser —
@@ -41,6 +42,25 @@ export async function tmdbFetch<T>(
     throw new Error(`TMDB ${res.status} on ${path}: ${await res.text()}`);
   }
   return res.json() as Promise<T>;
+}
+
+/** A movie series with its movies in release order (undated ones last). */
+export async function fetchCollection(id: number): Promise<MovieCollection> {
+  const raw = await tmdbFetch<MovieCollection>(`/collection/${id}`, {}, 24 * 60 * 60);
+  return {
+    id: raw.id,
+    name: raw.name,
+    parts: raw.parts
+      .map(({ id, title, poster_path, release_date }) => ({
+        id,
+        title,
+        poster_path,
+        release_date: release_date || null,
+      }))
+      .sort((a, b) =>
+        (a.release_date ?? "9999").localeCompare(b.release_date ?? "9999")
+      ),
+  };
 }
 
 export function tmdbErrorResponse(err: unknown) {

@@ -7,10 +7,11 @@ import {
   useQueries,
 } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase/client";
-import { DEFAULT_STREAMING_SERVICES } from "@/lib/config";
+import { COLLECTION_PARTS_BATCH, DEFAULT_STREAMING_SERVICES } from "@/lib/config";
 import type { LibraryStatus, StreamingServiceId } from "@/lib/config";
 import { toTvSummary } from "@/lib/tmdb-types";
 import type {
+  CollectionPartsResponse,
   MediaType,
   MovieDetails,
   TvDetails,
@@ -86,6 +87,51 @@ export function useMovieDetailsMany(ids: number[]) {
       queryFn: () => fetchJson<MovieDetails>(`/api/tmdb/movie/${id}`),
       staleTime: 15 * 60_000,
     })),
+  });
+}
+
+interface PartRequest {
+  id: number;
+  resolve: (part: number | null) => void;
+  reject: (error: unknown) => void;
+}
+let partQueue: PartRequest[] = [];
+
+/** Posters ask one by one; the ones on screen together go in few requests. */
+function fetchCollectionPart(id: number): Promise<number | null> {
+  return new Promise((resolve, reject) => {
+    partQueue.push({ id, resolve, reject });
+    if (partQueue.length === 1) setTimeout(flushPartQueue, 30);
+  });
+}
+
+function flushPartQueue() {
+  const queue = partQueue;
+  partQueue = [];
+  for (let i = 0; i < queue.length; i += COLLECTION_PARTS_BATCH) {
+    const batch = queue.slice(i, i + COLLECTION_PARTS_BATCH);
+    fetchJson<CollectionPartsResponse>(
+      `/api/tmdb/collection-parts?ids=${batch.map((r) => r.id).join(",")}`
+    ).then(
+      ({ parts }) => {
+        for (const { id, resolve, reject } of batch) {
+          const part = parts[id];
+          if (part === undefined) reject(new Error("Collection lookup failed"));
+          else resolve(part);
+        }
+      },
+      (error) => batch.forEach((r) => r.reject(error))
+    );
+  }
+}
+
+/** Movie's number in its collection (poster badge). Pass null to skip. */
+export function useCollectionPart(movieId: number | null) {
+  return useQuery<number | null>({
+    queryKey: ["collection-part", movieId],
+    enabled: movieId !== null,
+    queryFn: () => fetchCollectionPart(movieId!),
+    staleTime: 24 * 60 * 60_000,
   });
 }
 

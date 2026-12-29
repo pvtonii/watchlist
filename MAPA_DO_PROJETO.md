@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.33.2 (2026-12-28) — definida em `lib/config.ts`
+**Versão atual:** v1.34.0 (2026-12-28) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -52,7 +52,10 @@
 | Texto colorido da situação da série (Returning Series/Ended/Canceled) | `components/air-status.tsx` |
 | Botão "Update App" anti-cache | `components/refresh-button.tsx` |
 | Header de detalhe (pôster + infos + selo e Must Watch ao lado; o título fica só na Topbar) | `components/detail-header.tsx` |
-| Fileira de elenco | `components/cast-row.tsx` |
+| Fileira de elenco (tocar abre a página do ator) | `components/cast-row.tsx` |
+| **Página do ator** (foto, bio, filmes e séries) | `app/(app)/person/[id]/page.tsx` |
+| Fileira da coleção na tela do filme ("Part 4 of 4") | `components/collection-row.tsx` |
+| Badge redondo com o número do filme na coleção | `components/part-badge.tsx` (busca: `useCollectionPart` em `lib/hooks.ts`) |
 | Formatação de datas / labels SxEy | `lib/format.ts` |
 | Env vars (modelo) | `.env.example` → copiar p/ `.env.local` |
 
@@ -62,6 +65,8 @@
 |---|---|
 | `GET /api/tmdb/search?q=` | busca multi (filmes + séries) |
 | `GET /api/tmdb/movie/[id]` | detalhes do filme + elenco + watch/providers + release_dates |
+| `GET /api/tmdb/person/[id]` | ator: bio + filmes/séries em que atuou, mais conhecidos primeiro |
+| `GET /api/tmdb/collection-parts?ids=` | número de cada filme na coleção dele (até 20 ids por vez) |
 | `GET /api/tmdb/tv/[id]` | detalhes da série + elenco + next_episode_to_air + watch/providers (só EUA) |
 | `GET /api/tmdb/tv/[id]/season/[n]` | episódios da temporada |
 | `GET /api/tmdb/recent?media=movie\|tv` | lançamentos dos últimos `RECENT_DAYS` (10) dias nos EUA, por popularidade: filmes no cinema; séries novas e temporadas novas em streaming |
@@ -164,6 +169,11 @@
   episódios já lançados e não assistidos em toda série salva **exceto Stopped**.
   "Top Networks"/"Top Genres" contam em cima de **todas** as séries salvas, qualquer
   status (não exclui Stopped).
+- **Coleções** (2026-12-28): o badge no pôster é o número do filme na coleção do
+  TMDB, por ordem de lançamento (`collectionPart` em `lib/config.ts`); coleção
+  com 1 filme só não mostra. Derivados podem estar fora da coleção no TMDB.
+- **Página do ator** (2026-12-28): sem talk shows, reality, notícias e papéis
+  como ele mesmo; se só tiver isso, mostra tudo. 30 títulos por vez.
 - Sem sistema de notas na v1 (decidido em 2026-07-04).
 - UI em inglês; dados TMDB em `en-US`.
 - Home espera só `library` carregar antes de renderizar (mostra `AppSplash`

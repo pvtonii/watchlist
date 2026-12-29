@@ -10,6 +10,21 @@ export function fmtDate(date: string | null | undefined): string {
   });
 }
 
+/** "Sep 2, 1964 (age 62)", or "1930 - 2020 (age 90)" once deceased. */
+export function fmtLifespan(
+  birthday: string | null,
+  deathday: string | null
+): string | null {
+  if (!birthday) return null;
+  const end = deathday ?? new Date().toLocaleDateString("en-CA");
+  const hadBirthday = end.slice(5) >= birthday.slice(5);
+  const age =
+    Number(end.slice(0, 4)) - Number(birthday.slice(0, 4)) - (hadBirthday ? 0 : 1);
+  return deathday
+    ? `${birthday.slice(0, 4)} - ${deathday.slice(0, 4)} (age ${age})`
+    : `${fmtDate(birthday)} (age ${age})`;
+}
+
 /** "2026-07-10" → "Jul 10" (short, for lists). */
 export function fmtDateShort(date: string | null | undefined): string {
   if (!date) return "TBA";

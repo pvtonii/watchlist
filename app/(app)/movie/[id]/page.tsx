@@ -1,11 +1,12 @@
 "use client";
 
 import { use } from "react";
-import { Bookmark, Check } from "lucide-react";
+import { Bookmark, Check, Layers } from "lucide-react";
 import Topbar from "@/components/topbar";
 import DetailHeader from "@/components/detail-header";
 import MustWatchButton from "@/components/must-watch-button";
 import CastRow from "@/components/cast-row";
+import CollectionRow from "@/components/collection-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useLibrary,
@@ -18,6 +19,7 @@ import {
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import type { MovieDetails } from "@/lib/tmdb-types";
 import {
+  collectionPart,
   isMustWatch,
   movieAvailability,
   myStreamingLabels,
@@ -42,7 +44,8 @@ export default function MoviePage({
   const item = library?.find(
     (i) => i.tmdb_id === movieId && i.media_type === "movie"
   );
-  const busy = 
+  const part = collectionPart(movie?.collection, movieId);
+  const busy =
     setStatus.isPending || setMustWatch.isPending || removeItem.isPending;
 
   function toggle(status: LibraryStatus) {
@@ -116,6 +119,13 @@ export default function MoviePage({
                   ) : null;
                 })()}
 
+                {part && (
+                  <span className="flex items-center gap-1 self-start rounded-full bg-secondary px-3 py-1 text-xs font-bold">
+                    <Layers size={12} strokeWidth={2.5} aria-hidden /> Part {part} of{" "}
+                    {movie.collection?.parts.length}
+                  </span>
+                )}
+
                 {/* já visto = não faz mais sentido "quero muito ver" */}
                 {library && item?.status !== "completed" && (
                   <MustWatchButton
@@ -159,6 +169,14 @@ export default function MoviePage({
                   {movie.overview}
                 </p>
               </section>
+            )}
+
+            {movie.collection && (
+              <CollectionRow
+                collection={movie.collection}
+                movieId={movieId}
+                library={library}
+              />
             )}
 
             <CastRow cast={movie.credits?.cast ?? []} />

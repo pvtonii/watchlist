@@ -1,4 +1,4 @@
-import { tmdbFetch, tmdbErrorResponse } from "@/lib/tmdb";
+import { fetchCollection, tmdbFetch, tmdbErrorResponse } from "@/lib/tmdb";
 import type { MovieDetails } from "@/lib/tmdb-types";
 
 export async function GET(
@@ -16,7 +16,15 @@ export async function GET(
       append_to_response: "credits,watch/providers,release_dates",
     });
     const { "watch/providers": watchProviders, ...rest } = raw;
-    const data: MovieDetails = { ...rest, watch_providers: watchProviders };
+    // The movie still opens if its collection can't be loaded.
+    const collection = raw.belongs_to_collection
+      ? await fetchCollection(raw.belongs_to_collection.id).catch(() => null)
+      : null;
+    const data: MovieDetails = {
+      ...rest,
+      watch_providers: watchProviders,
+      collection,
+    };
     return Response.json(data);
   } catch (err) {
     return tmdbErrorResponse(err);

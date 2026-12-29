@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Film, Clapperboard, Flame, SearchX, X } from "lucide-react";
 import Topbar from "@/components/topbar";
 import ProgressBar from "@/components/progress-bar";
+import PartBadge from "@/components/part-badge";
 import AirStatus from "@/components/air-status";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/hooks";
 import {
   ENDED_TV_STATUSES,
+  collectionPart,
   isMustWatch,
   movieAvailability,
   regularEpisodeTotal,
@@ -489,6 +491,7 @@ export default function LibraryPage() {
                 ? availability.label
                 : details?.streaming?.join(", ");
             const mustWatch = isMustWatch(item);
+            const part = collectionPart(movieDetails?.collection, item.tmdb_id);
 
             return (
               <Link
@@ -508,6 +511,11 @@ export default function LibraryPage() {
                   ) : (
                     <div className="flex h-full items-center justify-center text-muted-foreground">
                       <Film size={20} />
+                    </div>
+                  )}
+                  {part && (
+                    <div className="absolute right-1 bottom-1">
+                      <PartBadge part={part} />
                     </div>
                   )}
                 </div>

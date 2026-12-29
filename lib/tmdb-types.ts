@@ -18,6 +18,54 @@ export interface TmdbListItem {
   popularity?: number;
 }
 
+/** Actor page: a title they acted in. */
+export interface PersonCredit
+  extends Pick<
+    TmdbListItem,
+    | "id"
+    | "title"
+    | "name"
+    | "poster_path"
+    | "release_date"
+    | "first_air_date"
+    | "vote_average"
+  > {
+  media_type: MediaType;
+  character: string;
+  vote_count?: number;
+}
+
+export interface PersonDetails {
+  id: number;
+  name: string;
+  biography: string;
+  birthday: string | null;
+  deathday: string | null;
+  place_of_birth: string | null;
+  profile_path: string | null;
+  known_for_department: string | null;
+  /** One entry per title, best known first. */
+  credits: PersonCredit[];
+}
+
+/** A movie series, e.g. "John Wick Collection". */
+export interface MovieCollection {
+  id: number;
+  name: string;
+  /** In release order; undated ones last. */
+  parts: {
+    id: number;
+    title: string;
+    poster_path: string | null;
+    release_date: string | null;
+  }[];
+}
+
+/** Movie id → its number in the collection. Missing id = lookup failed. */
+export interface CollectionPartsResponse {
+  parts: Record<number, number | null>;
+}
+
 export interface TmdbSearchResponse {
   results: TmdbListItem[];
 }
@@ -84,6 +132,9 @@ export interface MovieDetails {
   /** Re-keyed from TMDB's `"watch/providers"` field by our API route. */
   watch_providers?: WatchProvidersResponse;
   release_dates?: ReleaseDatesResponse;
+  belongs_to_collection?: { id: number; name: string } | null;
+  /** Filled in by our API route from `belongs_to_collection`. */
+  collection?: MovieCollection | null;
 }
 
 export interface SeasonSummary {
@@ -193,15 +244,21 @@ export interface SeasonDetails {
   episodes: Episode[];
 }
 
-export function itemTitle(item: TmdbListItem): string {
+/** The fields the helpers below read, so any title-like object works. */
+type ItemLabel = Pick<
+  TmdbListItem,
+  "title" | "name" | "release_date" | "first_air_date"
+>;
+
+export function itemTitle(item: ItemLabel): string {
   return item.title ?? item.name ?? "Untitled";
 }
 
-export function itemDate(item: TmdbListItem): string | undefined {
+export function itemDate(item: ItemLabel): string | undefined {
   return item.release_date ?? item.first_air_date;
 }
 
-export function itemYear(item: TmdbListItem): string {
+export function itemYear(item: ItemLabel): string {
   const d = itemDate(item);
   return d ? d.slice(0, 4) : "";
 }
