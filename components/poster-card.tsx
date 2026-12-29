@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Film, Check, Star } from "lucide-react";
+import { Film, Star } from "lucide-react";
 import MustWatchBadge from "@/components/must-watch-badge";
 import PartBadge from "@/components/part-badge";
-import { tmdbPoster } from "@/lib/config";
+import StatusBadge from "@/components/status-badge";
+import { tmdbPoster, type LibraryStatus } from "@/lib/config";
 import { useCollectionPart } from "@/lib/hooks";
 import type { MediaType } from "@/lib/tmdb-types";
 
@@ -16,11 +17,10 @@ export default function PosterCard({
   posterPath,
   sub,
   width,
-  inLibrary,
+  status,
   mustWatch,
   rating,
   freeLabel,
-  watched,
   part,
   current,
 }: {
@@ -31,16 +31,14 @@ export default function PosterCard({
   sub?: string;
   /** Fixed width for horizontal rows; omit for fluid width in grids. */
   width?: number;
-  /** Shows a checkmark badge — already in the user's library, regardless of status. */
-  inLibrary?: boolean;
+  /** Your status for it, shown as a badge. Omit when it isn't in your list. */
+  status?: LibraryStatus;
   /** Shows the Must Watch flame badge. */
   mustWatch?: boolean;
   /** TMDB vote_average (0-10) — shown as a community rating badge. */
   rating?: number;
   /** Name of a free (ad-supported) provider, e.g. "Tubi" — shown as a badge. */
   freeLabel?: string;
-  /** Same checkmark as `inLibrary`, but meaning you've watched it. */
-  watched?: boolean;
   /** Number in its collection. Omit and movies look it up by themselves. */
   part?: number | null;
   /** Outlines the card: it's the title already open. */
@@ -78,14 +76,7 @@ export default function PosterCard({
           </div>
         )}
         {mustWatch && <MustWatchBadge />}
-        {(inLibrary || watched) && (
-          <div
-            title={watched ? "Watched" : "In your list"}
-            className="absolute right-1.5 top-1.5 rounded-full bg-primary p-1 text-primary-foreground shadow"
-          >
-            <Check size={12} strokeWidth={3} />
-          </div>
-        )}
+        {status && <StatusBadge status={status} />}
         {typeof rating === "number" && rating > 0 && (
           <div className="absolute bottom-1.5 left-1.5 flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-white shadow">
             <Star size={10} className="fill-yellow-400 text-yellow-400" />

@@ -65,7 +65,7 @@ export default function CollectionRow({
                 posterPath={p.poster_path}
                 sub={current ? "You are here" : p.release_date?.slice(0, 4) || "TBA"}
                 width={82}
-                watched={isWatched(p.id)}
+                status={saved.get(p.id)?.status}
                 mustWatch={isMustWatch(saved.get(p.id))}
                 part={collectionPart(collection, p.id)}
                 current={current}

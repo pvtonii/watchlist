@@ -78,8 +78,11 @@ export default function SearchPage() {
     query.length >= 2 ? `/search?q=${encodeURIComponent(query)}` : null
   );
   const { data: library } = useLibrary();
-  const libraryKeys = useMemo(
-    () => new Set((library ?? []).map((i) => `${i.media_type}-${i.tmdb_id}`)),
+  const statusByKey = useMemo(
+    () =>
+      new Map(
+        (library ?? []).map((i) => [`${i.media_type}-${i.tmdb_id}`, i.status])
+      ),
     [library]
   );
   const mustWatchKeys = useMemo(
@@ -162,7 +165,7 @@ export default function SearchPage() {
                   mediaType={m}
                   open={openNew.includes(m)}
                   onToggle={() => toggleNew(m)}
-                  libraryKeys={libraryKeys}
+                  statusByKey={statusByKey}
                   mustWatchKeys={mustWatchKeys}
                 />
               ))}
@@ -199,7 +202,7 @@ export default function SearchPage() {
               sub={`${r.media_type === "tv" ? "TV" : "Movie"}${
                 itemYear(r) ? ` · ${itemYear(r)}` : ""
               }`}
-              inLibrary={libraryKeys.has(`${r.media_type}-${r.id}`)}
+              status={statusByKey.get(`${r.media_type}-${r.id}`)}
               mustWatch={mustWatchKeys.has(`${r.media_type}-${r.id}`)}
               rating={r.vote_average}
             />

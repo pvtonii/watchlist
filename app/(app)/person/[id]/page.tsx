@@ -198,7 +198,7 @@ export default function PersonPage({
                         sub={[itemYear(c) || "TBA", c.character]
                           .filter(Boolean)
                           .join(" · ")}
-                        inLibrary={Boolean(item)}
+                        status={item?.status}
                         mustWatch={isMustWatch(item)}
                         rating={c.vote_average}
                       />

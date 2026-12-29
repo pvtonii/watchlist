@@ -200,12 +200,12 @@ export default function HomePage() {
     if (firstFreeProvider) freeProvidersByMovieId.set(q.data.id, firstFreeProvider);
   });
 
-  const movieIdsInLibrary = useMemo(
+  const movieStatusById = useMemo(
     () =>
-      new Set(
+      new Map(
         (library ?? [])
           .filter((i) => i.media_type === "movie")
-          .map((i) => i.tmdb_id)
+          .map((i) => [i.tmdb_id, i.status])
       ),
     [library]
   );
@@ -450,7 +450,7 @@ export default function HomePage() {
                           title={m.title}
                           posterPath={m.posterPath}
                           sub={fmtDate(m.releaseDate)}
-                          inLibrary={movieIdsInLibrary.has(m.id)}
+                          status={movieStatusById.get(m.id)}
                           mustWatch={mustWatchKeys.has(`movie-${m.id}`)}
                         />
                       ))}

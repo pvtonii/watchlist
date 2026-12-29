@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.34.0 (2026-12-28) — definida em `lib/config.ts`
+**Versão atual:** v1.35.0 (2026-12-28) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -55,6 +55,7 @@
 | Fileira de elenco (tocar abre a página do ator) | `components/cast-row.tsx` |
 | **Página do ator** (foto, bio, filmes e séries) | `app/(app)/person/[id]/page.tsx` |
 | Fileira da coleção na tela do filme ("Part 4 of 4") | `components/collection-row.tsx` |
+| Badge da situação no pôster (marcador = Want to Watch, play = Watching, check = Completed, pausa = Stopped) | `components/status-badge.tsx` |
 | Badge redondo com o número do filme na coleção | `components/part-badge.tsx` (busca: `useCollectionPart` em `lib/hooks.ts`) |
 | Formatação de datas / labels SxEy | `lib/format.ts` |
 | Env vars (modelo) | `.env.example` → copiar p/ `.env.local` |

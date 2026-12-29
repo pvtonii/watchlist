@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import PosterCard from "@/components/poster-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RECENT_DAYS } from "@/lib/config";
+import { RECENT_DAYS, type LibraryStatus } from "@/lib/config";
 import { fmtDateShort } from "@/lib/format";
 import { useTmdb } from "@/lib/hooks";
 import {
@@ -17,14 +17,14 @@ export default function RecentReleases({
   mediaType,
   open,
   onToggle,
-  libraryKeys,
+  statusByKey,
   mustWatchKeys,
 }: {
   mediaType: MediaType;
   open: boolean;
   onToggle: () => void;
-  /** `${media_type}-${tmdb_id}` of everything already saved. */
-  libraryKeys: Set<string>;
+  /** `${media_type}-${tmdb_id}` → status, for everything already saved. */
+  statusByKey: Map<string, LibraryStatus>;
   /** Same keys, only the ones marked Must Watch. */
   mustWatchKeys: Set<string>;
 }) {
@@ -85,7 +85,7 @@ export default function RecentReleases({
                       ? `Season ${r.season_number} · ${fmtDateShort(r.released_on)}`
                       : fmtDateShort(r.released_on)
                   }
-                  inLibrary={libraryKeys.has(`${mediaType}-${r.id}`)}
+                  status={statusByKey.get(`${mediaType}-${r.id}`)}
                   mustWatch={mustWatchKeys.has(`${mediaType}-${r.id}`)}
                   rating={r.vote_average}
                 />
