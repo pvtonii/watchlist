@@ -25,11 +25,18 @@ export default function ImageLightbox({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Lock <html>, not <body>: globals.css sets overflow-x on <html>, so that is
+    // the element that scrolls the page and hiding <body>'s overflow does nothing.
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    // iOS can still drag the page behind a fixed overlay; this stops it.
+    const onTouchMove = (e: TouchEvent) => e.preventDefault();
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("touchmove", onTouchMove);
+      root.style.overflow = prevOverflow;
     };
   }, [open]);
 
