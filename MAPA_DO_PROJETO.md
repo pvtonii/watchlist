@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.35.1 (2026-12-28) — definida em `lib/config.ts`
+**Versão atual:** v1.36.0 (2026-12-31) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -37,9 +37,11 @@
 | Clientes Supabase (browser / server) | `lib/supabase/client.ts` / `lib/supabase/server.ts` |
 | **Schema do banco + RLS** | `supabase/schema.sql` (mudanças avulsas em `supabase/migrations/`) |
 | Bottom nav (fixa, filha direta do body — NÃO mover pra dentro do #app) | `components/bottom-nav.tsx` |
-| Topbar (sticky, com botão voltar) | `components/topbar.tsx` |
+| Topbar (sticky, com botão voltar e o X que sai de todas as telas abertas) | `components/topbar.tsx` |
+| Quantas telas de detalhe estão abertas (usado pelo X) | `lib/trail.ts` + `components/trail-tracker.tsx` |
 | Card de pôster (busca/home) | `components/poster-card.tsx` |
 | Card grande com barra de progresso na borda (Home > Up Next) | `components/show-progress-card.tsx` |
+| Botão da fileira de ações, ícone em cima do texto (detalhe de filme/série) | `components/action-tile.tsx` |
 | Botão Must Watch (detalhe de filme/série; estilo em `app/globals.css`) | `components/must-watch-button.tsx` |
 | Selo da chama Must Watch no canto dos pôsteres (Home, Busca) | `components/must-watch-badge.tsx` |
 | Escolha dos streamings que você tem (Profile) | `components/streaming-services.tsx` |
@@ -51,7 +53,7 @@
 | Barra de progresso | `components/progress-bar.tsx` |
 | Texto colorido da situação da série (Returning Series/Ended/Canceled) | `components/air-status.tsx` |
 | Botão "Update App" anti-cache | `components/refresh-button.tsx` |
-| Header de detalhe (pôster + infos + selo e Must Watch ao lado; o título fica só na Topbar) | `components/detail-header.tsx` |
+| Header de detalhe (pôster + infos + selos ao lado; o título fica só na Topbar) | `components/detail-header.tsx` |
 | Fileira de elenco (tocar abre a página do ator) | `components/cast-row.tsx` |
 | **Página do ator** (foto, bio, filmes e séries) | `app/(app)/person/[id]/page.tsx` |
 | Fileira da coleção na tela do filme ("Part 4 of 4") | `components/collection-row.tsx` |
@@ -90,6 +92,9 @@
 - **Must Watch** (2026-12-23): destaque além do status, em Home > Must Watch.
   Marcar um título fora da lista salva como Want to Watch. Não aparece se o
   título está completed ou dropped (`isMustWatch` em `lib/config.ts`).
+  Na tela do filme/série fica numa fileira só com os outros botões; com o
+  título completed ele fica desativado no lugar, não some, pra tela não pular
+  (2026-12-31). A linha da data do filme tem altura fixa pelo mesmo motivo.
   Em My List (Movies e TV Shows) tem filtro e badge de texto próprios (2026-12-24);
   o título continua aparecendo também em Haven't Started/Watching. Na Home e na
   Busca, o selo da chama fica no canto do pôster (menos na aba Must Watch).
@@ -175,6 +180,9 @@
   com 1 filme só não mostra. Derivados podem estar fora da coleção no TMDB.
 - **Página do ator** (2026-12-28): sem talk shows, reality, notícias e papéis
   como ele mesmo; se só tiver isso, mostra tudo. 30 títulos por vez.
+- **Voltar** (2026-12-31): a seta volta uma tela; o X (da 2ª tela de detalhe em
+  diante) volta direto pra aba de onde você saiu. A conta fica no
+  `history.state` de cada tela (`lib/trail.ts`).
 - Sem sistema de notas na v1 (decidido em 2026-07-04).
 - UI em inglês; dados TMDB em `en-US`.
 - Home espera só `library` carregar antes de renderizar (mostra `AppSplash`

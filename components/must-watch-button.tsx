@@ -6,31 +6,26 @@ import { Flame } from "lucide-react";
 export default function MustWatchButton({
   active,
   disabled,
-  failed,
+  locked,
   onClick,
 }: {
   active: boolean;
   disabled: boolean;
-  failed: boolean;
+  /** Already watched: grayed out, but keeps its place so nothing moves. */
+  locked: boolean;
   onClick: () => void;
 }) {
   return (
-    <div>
-      <button
-        onClick={onClick}
-        disabled={disabled}
-        aria-pressed={active}
-        data-active={active}
-        className="must-watch-btn"
-      >
-        <Flame size={18} className="must-watch-flame" aria-hidden />
-        Must Watch
-      </button>
-      {failed && (
-        <p role="alert" className="mt-2 text-center text-xs text-destructive">
-          Couldn&apos;t save. Please try again.
-        </p>
-      )}
-    </div>
+    <button
+      onClick={onClick}
+      disabled={disabled || locked}
+      aria-pressed={active}
+      data-active={active}
+      data-locked={locked}
+      className="action-tile must-watch-btn"
+    >
+      <Flame size={20} className="must-watch-flame" aria-hidden />
+      Must Watch
+    </button>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import LoadIndicator, { type LoadStatus } from "./load-indicator";
-import { ChevronLeft } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { ChevronLeft, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { getServerTrail, getTrail, subscribeTrail } from "@/lib/trail";
 
 export default function Topbar({
   title,
@@ -18,6 +20,13 @@ export default function Topbar({
   right?: React.ReactNode;
 }) {
   const router = useRouter();
+  const trail = useSyncExternalStore(subscribeTrail, getTrail, getServerTrail);
+
+  /** Leaves every open detail screen, back to the tab you started from. */
+  function exitAll() {
+    if (trail?.hasRoot) window.history.go(-trail.depth);
+    else router.replace("/");
+  }
 
   return (
     <header className="topbar flex items-center gap-2">
@@ -43,6 +52,16 @@ export default function Topbar({
       </h1>
       {brand && <LoadIndicator status={loadStatus} />}
       {right && <div className="ml-auto">{right}</div>}
+      {/* only from the 2nd screen on: before that, Back already does it */}
+      {back && trail && trail.depth > 1 && (
+        <button
+          onClick={exitAll}
+          aria-label="Close all and return to where you started"
+          className="relative ml-auto shrink-0 rounded-full bg-secondary p-2 after:absolute after:-inset-1 active:opacity-70"
+        >
+          <X size={18} strokeWidth={2.5} />
+        </button>
+      )}
     </header>
   );
 }

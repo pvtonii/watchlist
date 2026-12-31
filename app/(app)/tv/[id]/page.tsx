@@ -2,9 +2,18 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, CalendarClock, Trash2 } from "lucide-react";
+import {
+  Bookmark,
+  CalendarClock,
+  Check,
+  ChevronRight,
+  Pause,
+  Play,
+  Trash2,
+} from "lucide-react";
 import Topbar from "@/components/topbar";
 import DetailHeader from "@/components/detail-header";
+import ActionTile from "@/components/action-tile";
 import MustWatchButton from "@/components/must-watch-button";
 import CastRow from "@/components/cast-row";
 import ProgressBar from "@/components/progress-bar";
@@ -41,6 +50,13 @@ import {
 } from "@/lib/config";
 import { seasonEpisodeLabel } from "@/lib/format";
 import type { TvDetails } from "@/lib/tmdb-types";
+
+const STATUS_ICONS = {
+  watchlist: Bookmark,
+  watching: Play,
+  completed: Check,
+  dropped: Pause,
+} satisfies Record<LibraryStatus, unknown>;
 
 export default function TvPage({
   params,
@@ -216,38 +232,39 @@ export default function TvPage({
                     </span>
                   ) : null;
                 })()}
-
-                {library && watched && item?.status !== "completed" && (
-                  <MustWatchButton
-                    active={isMustWatch(item)}
-                    disabled={busy}
-                    failed={setMustWatch.isError}
-                    onClick={toggleMustWatch}
-                  />
-                )}
               </DetailHeader>
 
               {/* status chips — tocar de novo remove da lista. "Watching" é automático. */}
               <div
-                className={`grid gap-2 ${
-                  manualStatuses.length === 3 ? "grid-cols-3" : "grid-cols-2"
+                className={`grid gap-2.5 ${
+                  manualStatuses.length === 3 ? "grid-cols-4" : "grid-cols-3"
                 }`}
               >
-                {manualStatuses.map((status) => (
-                  <button
-                    key={status}
-                    disabled={busy}
-                    onClick={() => handleStatusClick(status)}
-                    className={`h-10 rounded-xl text-sm font-bold transition-colors disabled:opacity-60 ${
-                      item?.status === status
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-secondary"
-                    }`}
-                  >
-                    {STATUS_LABELS[status]}
-                  </button>
-                ))}
+                <MustWatchButton
+                  active={isMustWatch(item)}
+                  disabled={busy || !library || !watched}
+                  locked={item?.status === "completed"}
+                  onClick={toggleMustWatch}
+                />
+                {manualStatuses.map((status) => {
+                  const Icon = STATUS_ICONS[status];
+                  return (
+                    <ActionTile
+                      key={status}
+                      active={item?.status === status}
+                      disabled={busy}
+                      onClick={() => handleStatusClick(status)}
+                      icon={<Icon size={20} aria-hidden />}
+                      label={STATUS_LABELS[status]}
+                    />
+                  );
+                })}
               </div>
+              {setMustWatch.isError && (
+                <p role="alert" className="text-center text-xs text-destructive">
+                  Couldn&apos;t save. Please try again.
+                </p>
+              )}
             </div>
 
             {/* progresso geral */}

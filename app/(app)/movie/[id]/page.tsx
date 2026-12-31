@@ -4,6 +4,7 @@ import { use } from "react";
 import { Bookmark, Check, Layers } from "lucide-react";
 import Topbar from "@/components/topbar";
 import DetailHeader from "@/components/detail-header";
+import ActionTile from "@/components/action-tile";
 import MustWatchButton from "@/components/must-watch-button";
 import CastRow from "@/components/cast-row";
 import CollectionRow from "@/components/collection-row";
@@ -23,6 +24,7 @@ import {
   isMustWatch,
   movieAvailability,
   myStreamingLabels,
+  STATUS_LABELS,
   type LibraryStatus,
 } from "@/lib/config";
 
@@ -125,41 +127,49 @@ export default function MoviePage({
                     {movie.collection?.parts.length}
                   </span>
                 )}
-
-                {/* já visto = não faz mais sentido "quero muito ver" */}
-                {library && item?.status !== "completed" && (
-                  <MustWatchButton
-                    active={isMustWatch(item)}
-                    disabled={busy}
-                    failed={setMustWatch.isError}
-                    onClick={toggleMustWatch}
-                  />
-                )}
               </DetailHeader>
 
-              {/* actions: tocar de novo remove da lista */}
-              <div className="grid grid-cols-2 gap-3">
-                <ActionButton
+              {/* actions: tocar de novo remove da lista. Já visto = Must Watch
+                  desativado, mas no lugar, pra tela não pular. */}
+              <div className="grid grid-cols-3 gap-2.5">
+                <MustWatchButton
+                  active={isMustWatch(item)}
+                  disabled={busy || !library}
+                  locked={item?.status === "completed"}
+                  onClick={toggleMustWatch}
+                />
+                <ActionTile
                   active={item?.status === "watchlist"}
                   disabled={busy}
                   onClick={() => toggle("watchlist")}
-                  icon={<Bookmark size={16} />}
-                  label="Want to Watch"
+                  icon={<Bookmark size={20} aria-hidden />}
+                  label={STATUS_LABELS.watchlist}
                 />
-                <ActionButton
+                <ActionTile
                   active={item?.status === "completed"}
                   disabled={busy}
                   onClick={() => toggle("completed")}
-                  icon={<Check size={16} />}
+                  icon={<Check size={20} aria-hidden />}
                   label="Watched"
                 />
               </div>
 
-              {item?.status === "completed" && (
-                <p className="text-center text-xs text-muted-foreground">
-                  Watched {fmtDateTime(item.updated_at)}
-                </p>
-              )}
+              {/* altura fixa: o texto troca sem empurrar o resto */}
+              <div className="h-4 text-center text-xs text-muted-foreground">
+                {setMustWatch.isError ? (
+                  <p role="alert" className="text-destructive">
+                    Couldn&apos;t save. Please try again.
+                  </p>
+                ) : (
+                  library && (
+                    <p>
+                      {item?.status === "completed"
+                        ? `Watched ${fmtDateTime(item.updated_at)}`
+                        : "Not watched yet"}
+                    </p>
+                  )
+                )}
+              </div>
             </div>
 
             {movie.overview && (
@@ -184,32 +194,5 @@ export default function MoviePage({
         )}
       </main>
     </>
-  );
-}
-
-function ActionButton({
-  active,
-  disabled,
-  onClick,
-  icon,
-  label,
-}: {
-  active: boolean;
-  disabled: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors disabled:opacity-60 ${
-        active ? "bg-primary text-primary-foreground" : "bg-secondary"
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
   );
 }

@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import AuthGate from "@/components/auth-gate";
 import BottomNav from "@/components/bottom-nav";
+import TrailTracker from "@/components/trail-tracker";
 
 /**
  * Authed area. Estrutura da receita Melhores Práticas v3:
@@ -18,6 +20,9 @@ export default function AppLayout({
   return (
     <>
       <AuthGate />
+      <Suspense fallback={null}>
+        <TrailTracker />
+      </Suspense>
       <div id="app">{children}</div>
       <BottomNav />
     </>

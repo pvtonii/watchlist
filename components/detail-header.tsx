@@ -15,7 +15,7 @@ export default function DetailHeader({
   title: string;
   posterPath: string | null;
   lines: React.ReactNode[];
-  /** Badge and main action, shown beside the poster. */
+  /** Badges shown beside the poster. */
   children?: React.ReactNode;
 }) {
   const poster = tmdbPoster(posterPath);

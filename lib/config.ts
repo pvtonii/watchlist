@@ -13,8 +13,8 @@ import type {
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.35.1";
-export const APP_RELEASE_DATE = "2026-12-28";
+export const APP_VERSION = "1.36.0";
+export const APP_RELEASE_DATE = "2026-12-31";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
 export const THEME_COLOR = "#0c111b";
