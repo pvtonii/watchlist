@@ -7,7 +7,7 @@ import MustWatchBadge from "@/components/must-watch-badge";
 import PartBadge from "@/components/part-badge";
 import StatusBadge from "@/components/status-badge";
 import { tmdbPoster, type LibraryStatus } from "@/lib/config";
-import { useCollectionPart } from "@/lib/hooks";
+import { useCollectionPart, useDisplayStatus } from "@/lib/hooks";
 import type { MediaType } from "@/lib/tmdb-types";
 
 export default function PosterCard({
@@ -31,7 +31,7 @@ export default function PosterCard({
   sub?: string;
   /** Fixed width for horizontal rows; omit for fluid width in grids. */
   width?: number;
-  /** Your status for it, shown as a badge. Omit when it isn't in your list. */
+  /** Your saved status for it, shown as a badge. Omit when it isn't in your list. */
   status?: LibraryStatus;
   /** Shows the Must Watch flame badge. */
   mustWatch?: boolean;
@@ -48,6 +48,7 @@ export default function PosterCard({
   const { data: lookedUpPart } = useCollectionPart(
     mediaType === "movie" && part === undefined ? id : null
   );
+  const shownStatus = useDisplayStatus(id, mediaType, status);
   const partNumber = part === undefined ? lookedUpPart : part;
 
   return (
@@ -76,7 +77,7 @@ export default function PosterCard({
           </div>
         )}
         {mustWatch && <MustWatchBadge />}
-        {status && <StatusBadge status={status} />}
+        {shownStatus && <StatusBadge status={shownStatus} />}
         {typeof rating === "number" && rating > 0 && (
           <div className="absolute bottom-1.5 left-1.5 flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-white shadow">
             <Star size={10} className="fill-yellow-400 text-yellow-400" />

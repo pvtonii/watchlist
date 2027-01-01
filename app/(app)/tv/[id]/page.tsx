@@ -38,10 +38,12 @@ import {
   useWatchedEpisodes,
   useMarkSeason,
   watchedCountBySeason,
+  watchedCountByShow,
 } from "@/lib/hooks";
 import { fmtDate } from "@/lib/format";
 import {
   STATUS_LABELS,
+  displayTvStatus,
   isMustWatch,
   myStreamingLabels,
   showProgressColor,
@@ -80,6 +82,11 @@ export default function TvPage({
   const item = library?.find(
     (i) => i.tmdb_id === showId && i.media_type === "tv"
   );
+  // What the buttons show: a saved Completed doesn't count while there are
+  // new episodes out that you haven't seen.
+  const shownStatus =
+    item &&
+    displayTvStatus(item.status, watchedCountByShow(watched).get(showId), show);
   const busy =
     setStatus.isPending ||
     setMustWatch.isPending ||
@@ -113,7 +120,7 @@ export default function TvPage({
 
   function toggle(status: LibraryStatus) {
     if (!show) return;
-    if (item?.status === status) {
+    if (shownStatus === status) {
       removeItem.mutate({ tmdb_id: showId, media_type: "tv" });
     } else {
       setStatus.mutate({
@@ -132,7 +139,7 @@ export default function TvPage({
     // Wanting to watch a Stopped show again puts it back in play.
     const status =
       item && item.status !== "dropped"
-        ? item.status
+        ? (shownStatus ?? item.status)
         : totalWatched > 0
           ? "watching"
           : "watchlist";
@@ -149,7 +156,7 @@ export default function TvPage({
 
   /** Tapping "Completed" marks every episode watched — confirm first. */
   function handleStatusClick(status: LibraryStatus) {
-    if (status === "completed" && item?.status !== "completed") {
+    if (status === "completed" && shownStatus !== "completed") {
       setConfirmCompletedOpen(true);
       return;
     }
@@ -243,7 +250,7 @@ export default function TvPage({
                 <MustWatchButton
                   active={isMustWatch(item)}
                   disabled={busy || !library || !watched}
-                  locked={item?.status === "completed"}
+                  locked={shownStatus === "completed"}
                   onClick={toggleMustWatch}
                 />
                 {manualStatuses.map((status) => {
@@ -251,7 +258,7 @@ export default function TvPage({
                   return (
                     <ActionTile
                       key={status}
-                      active={item?.status === status}
+                      active={shownStatus === status}
                       disabled={busy}
                       onClick={() => handleStatusClick(status)}
                       icon={<Icon size={20} aria-hidden />}

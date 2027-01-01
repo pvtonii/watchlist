@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.36.1 (2027-01-01) — definida em `lib/config.ts`
+**Versão atual:** v1.36.2 (2027-01-01) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -125,7 +125,8 @@
     inteiro em 2026-07-06, removido). O status **salvo** de uma série `completed` só é recalculado
     quando você mexe em algo (marca/desmarca episódio na tela da temporada), então se
     sair um episódio novo ela continua "completed" no banco até você marcar algo.
-    Mas **na exibição** (2027-01-01) My List e Home > Up Next tratam como Watching
+    Mas **na exibição** (2027-01-01) My List, Home > Up Next, tela da série e badge dos pôsteres
+    (`useDisplayStatus` em `lib/hooks.ts`) tratam como Watching
     a série `completed` com episódio lançado e não visto (`displayTvStatus` em
     `lib/config.ts`; não grava nada). Home > Upcoming Episodes também lista séries `completed` ainda no ar com `next_episode_to_air`.
   - Tocar em "Completed" manualmente marca TODOS os episódios como assistidos (pede

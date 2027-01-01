@@ -1,13 +1,20 @@
 "use client";
 
+import { useMemo } from "react";
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
   useQueries,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase/client";
-import { COLLECTION_PARTS_BATCH, DEFAULT_STREAMING_SERVICES } from "@/lib/config";
+import {
+  COLLECTION_PARTS_BATCH,
+  DEFAULT_STREAMING_SERVICES,
+  displayTvStatus,
+} from "@/lib/config";
 import type { LibraryStatus, StreamingServiceId } from "@/lib/config";
 import { toTvSummary } from "@/lib/tmdb-types";
 import type {
@@ -59,6 +66,18 @@ export function useTmdb<T>(path: string | null) {
   });
 }
 
+function tvSummaryOptions(queryClient: QueryClient, id: number) {
+  return queryOptions({
+    queryKey: ["tv-summary", id],
+    queryFn: async (): Promise<TvSummary> => {
+      const show = await fetchJson<TvDetails>(`/api/tmdb/tv/${id}`);
+      queryClient.setQueryData(["tmdb", `/tv/${id}`], show);
+      return toTvSummary(show);
+    },
+    staleTime: 15 * 60_000,
+  });
+}
+
 /**
  * Summaries of several TV shows at once (Home / Library / Profile). Cached
  * under its own key because it's persisted to the device; the full response
@@ -67,15 +86,7 @@ export function useTmdb<T>(path: string | null) {
 export function useTvDetailsMany(ids: number[]) {
   const queryClient = useQueryClient();
   return useQueries({
-    queries: ids.map((id) => ({
-      queryKey: ["tv-summary", id],
-      queryFn: async (): Promise<TvSummary> => {
-        const show = await fetchJson<TvDetails>(`/api/tmdb/tv/${id}`);
-        queryClient.setQueryData(["tmdb", `/tv/${id}`], show);
-        return toTvSummary(show);
-      },
-      staleTime: 15 * 60_000,
-    })),
+    queries: ids.map((id) => tvSummaryOptions(queryClient, id)),
   });
 }
 
@@ -471,6 +482,29 @@ export function watchedCountByShow(rows: WatchedEpisode[] | undefined) {
     map.set(row.tmdb_show_id, (map.get(row.tmdb_show_id) ?? 0) + 1);
   }
   return map;
+}
+
+/**
+ * Status for a poster's badge: a completed show with new episodes out reads
+ * as Watching (displayTvStatus). Only completed shows look anything up.
+ */
+export function useDisplayStatus(
+  id: number,
+  mediaType: MediaType,
+  saved: LibraryStatus | undefined
+): LibraryStatus | undefined {
+  const queryClient = useQueryClient();
+  const check = mediaType === "tv" && saved === "completed";
+  const { data: watched } = useWatchedEpisodes();
+  const { data: show } = useQuery({
+    ...tvSummaryOptions(queryClient, id),
+    enabled: check,
+  });
+  const seen = useMemo(
+    () => (check ? watchedCountByShow(watched).get(id) : undefined),
+    [check, watched, id]
+  );
+  return check ? displayTvStatus(saved, seen, show) : saved;
 }
 
 /** most recent watched_at per show id (excludes specials / season 0, like watchedCountByShow). */

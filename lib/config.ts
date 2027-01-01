@@ -13,7 +13,7 @@ import type {
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.36.1";
+export const APP_VERSION = "1.36.2";
 export const APP_RELEASE_DATE = "2027-01-01";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
@@ -119,7 +119,7 @@ export function deriveTvLibraryStatus(
 }
 
 /**
- * Status to show in lists. A saved "completed" goes stale when a new episode
+ * Status to show on screen. A saved "completed" goes stale when a new episode
  * airs, so it reads as "watching" while there are released episodes you
  * haven't seen. Display only, never saved. Pass undefined for whatever hasn't
  * loaded yet, and the saved status is kept.
