@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.36.4 (2027-01-01) — definida em `lib/config.ts`
+**Versão atual:** v1.37.0 (2027-01-01) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -52,7 +52,9 @@
 | Chaves e envio dos avisos (server) | `lib/push.ts` |
 | Barra de progresso | `components/progress-bar.tsx` |
 | Texto colorido da situação da série (Returning Series/Ended/Canceled) | `components/air-status.tsx` |
-| Botão "Update App" anti-cache | `components/refresh-button.tsx` |
+| Aviso "New version available" no topo das telas (dentro da Topbar) | `components/update-banner.tsx` (compara `APP_VERSION` com `GET /api/version`) |
+| Botão "Update App" anti-cache (Profile) | `components/refresh-button.tsx` |
+| O que os dois fazem pra atualizar o app | `lib/update-app.ts` |
 | Header de detalhe (pôster + infos + selos ao lado; o título fica só na Topbar) | `components/detail-header.tsx` |
 | Fileira de elenco (tocar abre a página do ator) | `components/cast-row.tsx` |
 | **Página do ator** (foto, bio, filmes e séries) | `app/(app)/person/[id]/page.tsx` |
@@ -74,6 +76,8 @@
 | `GET /api/tmdb/tv/[id]/season/[n]` | episódios da temporada |
 | `GET /api/tmdb/recent?media=movie\|tv` | lançamentos dos últimos `RECENT_DAYS` (10) dias nos EUA, por popularidade: filmes no cinema; séries novas e temporadas novas em streaming |
 | `GET /api/tmdb/upcoming` | filmes por lançar nos próximos 120 dias (TMDB `/discover/movie`, popularidade → reordenado por data), usado em Home > Movies |
+
+Fora do TMDB: `GET /api/version` → versão publicada (sem cache).
 
 ## Banco (Supabase)
 
