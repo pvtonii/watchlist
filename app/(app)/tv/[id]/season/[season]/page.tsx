@@ -17,7 +17,11 @@ import {
   watchedDateByEpisode,
 } from "@/lib/hooks";
 import { fmtDate, fmtDateTime } from "@/lib/format";
-import { deriveTvLibraryStatus, type LibraryStatus } from "@/lib/config";
+import {
+  ENDED_TV_STATUSES,
+  deriveTvLibraryStatus,
+  type LibraryStatus,
+} from "@/lib/config";
 import type { SeasonDetails, TvDetails } from "@/lib/tmdb-types";
 
 export default function SeasonPage({
@@ -61,8 +65,20 @@ export default function SeasonPage({
   const watchedDates = watchedDateByEpisode(watched, showId, seasonNumber);
 
   const episodes = data?.episodes ?? [];
-  const allWatched = episodes.length > 0 && watchedSet.size >= episodes.length;
-  const today = new Date().toISOString().slice(0, 10);
+  // Local date (YYYY-MM-DD): in UTC, tomorrow's episode would count as aired
+  // every evening in the US.
+  const today = new Date().toLocaleDateString("en-CA");
+  const isUnaired = (airDate: string | null) => !airDate || airDate > today;
+  // What "Mark all watched" marks: only what has aired, so the show comes back
+  // to Watching when the next episode is out. Old shows can miss some dates.
+  const showEnded = show ? ENDED_TV_STATUSES.includes(show.status) : false;
+  const markable = episodes
+    .filter((e) => (showEnded && !e.air_date) || !isUnaired(e.air_date))
+    .map((e) => e.episode_number);
+  const allWatched =
+    markable.length > 0
+      ? markable.every((n) => watchedSet.has(n))
+      : watchedSet.size > 0;
 
   const showWatchedCount = watchedCountByShow(watched).get(showId) ?? 0;
 
@@ -152,19 +168,20 @@ export default function SeasonPage({
 
   function handleMarkAll() {
     clearSaveError();
-    const newSeasonCount = allWatched ? 0 : episodes.length;
-    if (!allWatched) {
-      animateMarks(
-        episodes.map((e) => e.episode_number).filter((n) => !watchedSet.has(n))
-      );
-    }
+    const toMark = markable.filter((n) => !watchedSet.has(n));
+    if (!allWatched) animateMarks(toMark);
     markSeason.mutate({
       tmdb_show_id: showId,
       season_number: seasonNumber,
-      episode_numbers: episodes.map((e) => e.episode_number),
+      // Unmarking clears the whole season, aired or not.
+      episode_numbers: allWatched
+        ? episodes.map((e) => e.episode_number)
+        : toMark,
       watched: !allWatched,
     });
-    syncShowStatus(showWatchedCount + (newSeasonCount - watchedSet.size));
+    syncShowStatus(
+      showWatchedCount + (allWatched ? -watchedSet.size : toMark.length)
+    );
   }
 
   return (
@@ -185,7 +202,7 @@ export default function SeasonPage({
               <Button
                 size="sm"
                 variant={allWatched ? "secondary" : "default"}
-                disabled={!watched}
+                disabled={!watched || (markable.length === 0 && !allWatched)}
                 onClick={handleMarkAll}
                 className="font-bold"
               >
@@ -205,7 +222,7 @@ export default function SeasonPage({
               {episodes.map((ep) => {
                 const isWatched = watchedSet.has(ep.episode_number);
                 const delay = justMarked.get(ep.episode_number);
-                const unaired = !ep.air_date || ep.air_date > today;
+                const unaired = isUnaired(ep.air_date);
                 return (
                   <div
                     key={ep.id}
