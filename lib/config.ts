@@ -13,8 +13,8 @@ import type {
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.36.0";
-export const APP_RELEASE_DATE = "2026-12-31";
+export const APP_VERSION = "1.36.1";
+export const APP_RELEASE_DATE = "2027-01-01";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
 export const THEME_COLOR = "#0c111b";
@@ -116,6 +116,21 @@ export function deriveTvLibraryStatus(
   if (seenCount <= 0) return "watchlist";
   const released = releasedEpisodeCount(show);
   return released > 0 && seenCount >= released ? "completed" : "watching";
+}
+
+/**
+ * Status to show in lists. A saved "completed" goes stale when a new episode
+ * airs, so it reads as "watching" while there are released episodes you
+ * haven't seen. Display only, never saved. Pass undefined for whatever hasn't
+ * loaded yet, and the saved status is kept.
+ */
+export function displayTvStatus(
+  saved: LibraryStatus,
+  seenCount: number | undefined,
+  show: TvSummary | undefined
+): LibraryStatus {
+  if (saved !== "completed" || !seenCount || !show) return saved;
+  return seenCount < releasedEpisodeCount(show) ? "watching" : saved;
 }
 
 /** Progress bar color for a show, based on your library status + its air status. */

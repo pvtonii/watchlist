@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.36.0 (2026-12-31) — definida em `lib/config.ts`
+**Versão atual:** v1.36.1 (2027-01-01) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -122,12 +122,12 @@
   - Desmarca 1 episódio de uma série `completed` → volta pra `watching` sozinho.
   - **Sem reconciliação em background** (tentamos um hook rodando 1x por load do app
     pra pegar séries que ganharam episódio novo enquanto `completed` — quebrou o app
-    inteiro em 2026-07-06, removido). Uma série `completed` só recalcula o status
+    inteiro em 2026-07-06, removido). O status **salvo** de uma série `completed` só é recalculado
     quando você mexe em algo (marca/desmarca episódio na tela da temporada), então se
-    sair um episódio novo ela fica "completed" (desatualizado) até você de fato assistir
-    esse episódio — nesse momento o toggle já resincroniza pra `watching` sozinho.
-    Pra você saber que tem episódio novo sem precisar abrir a série: Home > Upcoming
-    Episodes também lista séries `completed` ainda no ar com `next_episode_to_air`.
+    sair um episódio novo ela continua "completed" no banco até você marcar algo.
+    Mas **na exibição** (2027-01-01) My List e Home > Up Next tratam como Watching
+    a série `completed` com episódio lançado e não visto (`displayTvStatus` em
+    `lib/config.ts`; não grava nada). Home > Upcoming Episodes também lista séries `completed` ainda no ar com `next_episode_to_air`.
   - Tocar em "Completed" manualmente marca TODOS os episódios como assistidos (pede
     confirmação, `app/(app)/tv/[id]/page.tsx`).
   - "Stopped" mantém o histórico de episódios assistidos (não apaga `watched_episodes`).

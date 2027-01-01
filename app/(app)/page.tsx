@@ -23,6 +23,7 @@ import {
 } from "@/lib/hooks";
 import {
   APP_NAME,
+  displayTvStatus,
   isMustWatch,
   regularEpisodeTotal,
   showProgressColor,
@@ -112,10 +113,8 @@ export default function HomePage() {
   /**
    * Watching + Want to Watch + Completed: any show whose new episodes are
    * worth surfacing. Completed is included so a show you're caught up on
-   * still shows its next confirmed episode here — since there's no
-   * background job flipping it back to "watching" the moment a new episode
-   * airs, this is how you notice there's something new without having to
-   * open the show.
+   * still shows its next confirmed episode here. Once that episode airs, the
+   * show moves to Up Next (see displayTvStatus).
    */
   const trackedTvShows = useMemo(
     () =>
@@ -139,10 +138,17 @@ export default function HomePage() {
   const shows = detailQueries
     .map((q) => q.data)
     .filter((s): s is TvSummary => Boolean(s));
-  const watchingShowIds = new Set(watchingShows.map((i) => i.tmdb_id));
+  const savedStatusById = new Map(
+    trackedTvShows.map((i) => [i.tmdb_id, i.status])
+  );
 
   const upNextAll = shows
-    .filter((show) => watchingShowIds.has(show.id))
+    .filter((show) => {
+      const saved = savedStatusById.get(show.id);
+      return (
+        saved && displayTvStatus(saved, counts.get(show.id), show) === "watching"
+      );
+    })
     .map((show) => {
       const total = regularEpisodeTotal(show);
       const seen = counts.get(show.id) ?? 0;

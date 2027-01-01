@@ -23,6 +23,7 @@ import {
 import {
   ENDED_TV_STATUSES,
   collectionPart,
+  displayTvStatus,
   isMustWatch,
   movieAvailability,
   regularEpisodeTotal,
@@ -41,7 +42,8 @@ const MEDIA_TYPE_LABELS: Record<MediaTypeFilter, string> = {
 
 // TV Time-style progress buckets, derived at display time (not stored):
 // - haventStarted = status watchlist
-// - watching       = status watching (TV only — movies have no partial state)
+// - watching       = status watching, or completed with new episodes out since
+//                    (TV only — movies have no partial state)
 // - upToDate       = status completed, show still airing (not Ended/Canceled)
 // - finished       = status completed, show has genuinely ended (or any movie)
 // - stopped        = status dropped (TV only)
@@ -146,14 +148,16 @@ function readSort(
 /** TV Time-style progress bucket for a library item (display-only, never persisted). */
 function progressCategory(
   item: LibraryItem,
-  details: TvSummary | undefined
+  details: TvSummary | undefined,
+  seen: number | undefined
 ): ProgressFilter {
   if (item.media_type === "movie") {
     return item.status === "watchlist" ? "haventStarted" : "finished";
   }
-  if (item.status === "watchlist") return "haventStarted";
-  if (item.status === "dropped") return "stopped";
-  if (item.status === "watching") return "watching";
+  const status = displayTvStatus(item.status, seen, details);
+  if (status === "watchlist") return "haventStarted";
+  if (status === "dropped") return "stopped";
+  if (status === "watching") return "watching";
   // completed
   const ended = details ? ENDED_TV_STATUSES.includes(details.status) : false;
   return ended ? "finished" : "upToDate";
@@ -243,16 +247,20 @@ export default function LibraryPage() {
     for (const q of movieDetailQueries) if (q.data) map.set(q.data.id, q.data);
     return map;
   }, [movieDetailQueries]);
-  const counts = watchedCountByShow(watched);
+  const counts = useMemo(() => watchedCountByShow(watched), [watched]);
   const lastWatched = lastWatchedByShow(watched);
 
   const categorized = useMemo(
     () =>
       mediaItems.map((item) => ({
         item,
-        category: progressCategory(item, detailsById.get(item.tmdb_id)),
+        category: progressCategory(
+          item,
+          detailsById.get(item.tmdb_id),
+          counts.get(item.tmdb_id)
+        ),
       })),
-    [mediaItems, detailsById]
+    [mediaItems, detailsById, counts]
   );
 
   const progressCounts = useMemo(() => {
@@ -539,7 +547,10 @@ export default function LibraryPage() {
                       )}
                     </div>
                   )}
-                  {item.status === "completed" && (
+                  {(item.media_type === "movie"
+                    ? item.status
+                    : displayTvStatus(item.status, seen, details ?? undefined)) ===
+                    "completed" && (
                     <p className="text-[11px] text-primary">
                       Watched {fmtDateTime(item.updated_at)}
                     </p>
