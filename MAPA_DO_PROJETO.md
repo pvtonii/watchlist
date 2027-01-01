@@ -4,7 +4,7 @@
 > arquivo certo, sem reler o projeto todo.
 
 **Stack:** Next.js 16 (App Router, TS) · Tailwind v4 · shadcn/ui · Supabase (auth + Postgres/RLS) · React Query · Zod · TMDB API · Vercel
-**Versão atual:** v1.36.2 (2027-01-01) — definida em `lib/config.ts`
+**Versão atual:** v1.36.3 (2027-01-01) — definida em `lib/config.ts`
 
 ## Onde mexo pra…
 
@@ -129,8 +129,10 @@
     (`useDisplayStatus` em `lib/hooks.ts`) tratam como Watching
     a série `completed` com episódio lançado e não visto (`displayTvStatus` em
     `lib/config.ts`; não grava nada). Home > Upcoming Episodes também lista séries `completed` ainda no ar com `next_episode_to_air`.
-  - Tocar em "Completed" manualmente marca TODOS os episódios como assistidos (pede
-    confirmação, `app/(app)/tv/[id]/page.tsx`).
+  - Tocar em "Completed" manualmente marca como assistidos só os episódios que já
+    foram ao ar (2027-01-01, `releasedInSeason` em `lib/config.ts`), pra série voltar
+    a Watching quando sair o próximo. Pede confirmação (`app/(app)/tv/[id]/page.tsx`);
+    fica desativado se nada foi ao ar ainda.
   - "Stopped" mantém o histórico de episódios assistidos (não apaga `watched_episodes`).
   - Remover uma série da lista de vez é via botão dedicado "Remove from list" (com
     confirmação), já que não dá mais pra tocar num chip "Watching" pra tirar da lista.

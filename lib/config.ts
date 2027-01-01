@@ -13,7 +13,7 @@ import type {
 import { fmtDate } from "./format";
 
 export const APP_NAME = "WatchList";
-export const APP_VERSION = "1.36.2";
+export const APP_VERSION = "1.36.3";
 export const APP_RELEASE_DATE = "2027-01-01";
 
 /** Must match the topbar/background color in globals.css (--bg-deep). */
@@ -98,6 +98,28 @@ export function releasedEpisodeCount(show: TvSummary): number {
     .filter((s) => s.season_number > 0 && s.season_number < last.season_number)
     .reduce((sum, s) => sum + s.episode_count, 0);
   return priorSeasons + last.episode_number;
+}
+
+/** How many episodes of one regular season have aired so far. */
+export function releasedInSeason(
+  show: TvSummary,
+  season: Pick<TvSummary["seasons"][number], "season_number" | "episode_count">
+): number {
+  const { season_number, episode_count } = season;
+  const last = show.last_episode_to_air;
+  const next = show.next_episode_to_air;
+  if (last && last.season_number > 0) {
+    if (season_number < last.season_number) return episode_count;
+    if (season_number > last.season_number) return 0;
+    return Math.min(last.episode_number, episode_count);
+  }
+  // The last thing aired was a special, or TMDB doesn't say: go by what's next.
+  if (next && next.season_number > 0) {
+    if (season_number < next.season_number) return episode_count;
+    if (season_number > next.season_number) return 0;
+    return Math.min(next.episode_number - 1, episode_count);
+  }
+  return last || ENDED_TV_STATUSES.includes(show.status) ? episode_count : 0;
 }
 
 /**

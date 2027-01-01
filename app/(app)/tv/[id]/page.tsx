@@ -46,6 +46,7 @@ import {
   displayTvStatus,
   isMustWatch,
   myStreamingLabels,
+  releasedInSeason,
   showProgressColor,
   tvStreamingNames,
   type LibraryStatus,
@@ -108,6 +109,18 @@ export default function TvPage({
     (sum, s) => sum + Math.min(seasonCounts.get(s.season_number) ?? 0, s.episode_count),
     0
   );
+  // What "Completed" marks: only what has aired, so the show comes back to
+  // Watching when the next episode is out.
+  const releasedSeasons = show
+    ? regularSeasons
+        .map((s) => ({
+          season_number: s.season_number,
+          released: releasedInSeason(show, s),
+        }))
+        .filter((s) => s.released > 0)
+    : [];
+  const hasUnaired =
+    releasedSeasons.reduce((sum, s) => sum + s.released, 0) < totalEpisodes;
   // "Watching" is derived automatically from episode progress, never tapped directly.
   const manualStatuses: LibraryStatus[] = ["completed"];
   // Once any episode is watched, "Want to Watch" no longer makes sense.
@@ -154,7 +167,7 @@ export default function TvPage({
     });
   }
 
-  /** Tapping "Completed" marks every episode watched — confirm first. */
+  /** Tapping "Completed" marks every aired episode watched — confirm first. */
   function handleStatusClick(status: LibraryStatus) {
     if (status === "completed" && shownStatus !== "completed") {
       setConfirmCompletedOpen(true);
@@ -166,12 +179,12 @@ export default function TvPage({
   async function confirmMarkCompleted() {
     if (!show) return;
     await Promise.all(
-      regularSeasons.map((s) =>
+      releasedSeasons.map((s) =>
         markSeason.mutateAsync({
           tmdb_show_id: showId,
           season_number: s.season_number,
           episode_numbers: Array.from(
-            { length: s.episode_count },
+            { length: s.released },
             (_, i) => i + 1
           ),
           watched: true,
@@ -259,7 +272,13 @@ export default function TvPage({
                     <ActionTile
                       key={status}
                       active={shownStatus === status}
-                      disabled={busy}
+                      // Nothing aired yet: there's nothing to complete.
+                      disabled={
+                        busy ||
+                        (status === "completed" &&
+                          shownStatus !== "completed" &&
+                          releasedSeasons.length === 0)
+                      }
                       onClick={() => handleStatusClick(status)}
                       icon={<Icon size={20} aria-hidden />}
                       label={STATUS_LABELS[status]}
@@ -374,10 +393,15 @@ export default function TvPage({
             >
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Mark all episodes watched?</DialogTitle>
+                  <DialogTitle>
+                    {hasUnaired
+                      ? "Mark all aired episodes watched?"
+                      : "Mark all episodes watched?"}
+                  </DialogTitle>
                   <DialogDescription>
-                    This marks every episode of {show.name} as watched and
-                    moves it to Completed.
+                    {hasUnaired
+                      ? `This marks every episode of ${show.name} that has aired as watched and moves it to Completed. It goes back to Watching when a new episode is out.`
+                      : `This marks every episode of ${show.name} as watched and moves it to Completed.`}
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
